@@ -300,6 +300,8 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <div class="field"><label for="amount">AMOUNT (RM)</label><input id="amount" type="number" min="0" step="0.01" placeholder="0.00"></div>
 <div class="field full"><label for="task">TASK</label><input id="task" maxlength="160" placeholder="What needs to be done?" required></div>
 <div class="field full"><label for="pic">PIC</label><input id="pic" maxlength="100" placeholder="Person in charge"></div>
+<div class="field"><label for="socialMedia">SOCIAL MEDIA</label><select id="socialMedia"><option value="">Select platform</option><option>Threads</option><option>Instagram</option><option>Facebook</option><option>TikTok</option></select></div>
+<div class="field"><label for="socialAccount">ACCOUNT</label><select id="socialAccount" disabled><option value="">Select account</option></select></div>
 <div class="field"><label for="payment">PAYMENT STATUS</label><select id="payment"><option value="Pending">Pending</option><option value="Done">Done</option></select></div>
 <div class="field"><label for="status">TASK STATUS</label><select id="status"><option value="Pending">Pending</option><option value="Submit">Submit</option></select></div>
 </div>
@@ -322,6 +324,15 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const KEY='myTaskDiary.v1';
 let tasks=[];let editing=null;let filter='All';let currentUser=null;
+const socialAccounts={Threads:['yourstellarr','stoberiisejuk','izninia','suripilih'],Instagram:['yourstellarr','izninia','stoberiisejuk','suripilih'],Facebook:['siti zaimah azieani','stella chew','cindai melati'],TikTok:['yourstellarz','suripilih','meoww.heree']};
+function updateSocialAccounts(selected=''){
+ const platform=$('socialMedia').value;const select=$('socialAccount');
+ select.innerHTML='<option value="">Select account</option>';
+ (socialAccounts[platform]||[]).forEach(account=>{const option=document.createElement('option');option.value=account;option.textContent=account;select.append(option)});
+ select.disabled=!platform;
+ if(selected&&(socialAccounts[platform]||[]).includes(selected))select.value=selected;
+}
+$('socialMedia').addEventListener('change',()=>updateSocialAccounts());
 const today=new Date();const localDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
 $('today').textContent=today.toLocaleDateString('en-MY',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 $('date').value=localDate;
@@ -335,7 +346,7 @@ $('authPanel').style.display=signedIn?'none':'block';
 $('accountBar').style.display=signedIn?'flex':'none';
 }
 async function syncTask(t){
-const row={id:String(t.id),user_id:currentUser.id,date:t.date,task:t.task,pic:t.pic||'',amount:Number(t.amount)||0,payment:t.payment||'Pending',status:t.status||'Pending',created:Number(t.created)||Date.now()};
+const row={id:String(t.id),user_id:currentUser.id,date:t.date,task:t.task,pic:t.pic||'',amount:Number(t.amount)||0,payment:t.payment||'Pending',status:t.status||'Pending',social_media:t.social_media||null,social_account:t.social_account||null,created:Number(t.created)||Date.now()};
 const {error}=await db.from('tasks').upsert(row);
 if(error)throw error;
 }
@@ -373,7 +384,7 @@ const card=document.createElement('article');card.className='task';
 const top=document.createElement('div');top.className='tasktop';
 const left=document.createElement('div');const name=document.createElement('div');name.className='taskname';name.textContent=t.task;const date=document.createElement('div');date.className='taskdate';date.textContent=new Date(t.date+'T00:00:00').toLocaleDateString('en-MY',{day:'numeric',month:'short',year:'numeric'})+' · PIC: '+(t.pic||'—');left.append(name,date);
 const amt=document.createElement('div');amt.className='amount';amt.textContent=money(t.amount);top.append(left,amt);card.append(top);
-const meta=document.createElement('div');meta.className='meta';const p=document.createElement('span');p.className='pill '+(t.payment==='Done'?'done':'pending');p.textContent='Payment: '+t.payment;const s=document.createElement('span');s.className='pill '+(t.status==='Submit'?'done':'pending');s.textContent='Task: '+(t.status==='Submit'?'Submitted':'Pending');meta.append(p,s);card.append(meta);
+const meta=document.createElement('div');meta.className='meta';const p=document.createElement('span');p.className='pill '+(t.payment==='Done'?'done':'pending');p.textContent='Payment: '+t.payment;const s=document.createElement('span');s.className='pill '+(t.status==='Submit'?'done':'pending');s.textContent='Task: '+(t.status==='Submit'?'Submitted':'Pending');meta.append(p,s);if(t.social_media){const sm=document.createElement('span');sm.className='pill';sm.textContent=t.social_media+(t.social_account?' · '+t.social_account:'');meta.append(sm)}card.append(meta);
 const bottom=document.createElement('div');bottom.className='taskbottom';const quick=document.createElement('div');quick.className='actions';
 const togglePay=document.createElement('button');togglePay.className='action';togglePay.textContent=t.payment==='Done'?'Mark unpaid':'Mark paid';togglePay.onclick=async()=>{t.payment=t.payment==='Done'?'Pending':'Done';cache();render();try{await syncTask(t);setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Could not sync: '+e.message)}};
 const toggleStatus=document.createElement('button');toggleStatus.className='action';toggleStatus.textContent=t.status==='Submit'?'Reopen':'Submit';toggleStatus.onclick=async()=>{t.status=t.status==='Submit'?'Pending':'Submit';cache();render();try{await syncTask(t);setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Could not sync: '+e.message)}};
@@ -381,10 +392,10 @@ quick.append(togglePay,toggleStatus);
 const actions=document.createElement('div');actions.className='actions';const edit=document.createElement('button');edit.className='action';edit.textContent='Edit';edit.onclick=()=>startEdit(t.id);const del=document.createElement('button');del.className='action delete';del.textContent='Delete';del.onclick=async()=>{if(confirm('Delete this task?')){tasks=tasks.filter(x=>x.id!==t.id);cache();render();const {error}=await db.from('tasks').delete().eq('id',String(t.id)).eq('user_id',currentUser.id);if(error)setMessage('Could not sync delete: '+error.message);else setMessage('Synced · '+currentUser.email)}};actions.append(edit,del);bottom.append(quick,actions);card.append(bottom);$('taskList').append(card);
 });
 }
-function resetForm(){editing=null;$('taskForm').reset();$('date').value=localDate;$('formTitle').textContent='＋ Add new task';$('saveBtn').textContent='Add task';$('cancelBtn').style.display='none'}
-function startEdit(id){const t=tasks.find(x=>x.id===id);if(!t)return;editing=id;$('date').value=t.date;$('task').value=t.task;$('pic').value=t.pic;$('amount').value=t.amount;$('payment').value=t.payment;$('status').value=t.status;$('formTitle').textContent='✎ Edit task';$('saveBtn').textContent='Save changes';$('cancelBtn').style.display='block';window.scrollTo({top:0,behavior:'smooth'})}
+function resetForm(){editing=null;$('taskForm').reset();updateSocialAccounts();$('date').value=localDate;$('formTitle').textContent='＋ Add new task';$('saveBtn').textContent='Add task';$('cancelBtn').style.display='none'}
+function startEdit(id){const t=tasks.find(x=>x.id===id);if(!t)return;editing=id;$('socialMedia').value=t.social_media||'';updateSocialAccounts(t.social_account||'');$('date').value=t.date;$('task').value=t.task;$('pic').value=t.pic;$('amount').value=t.amount;$('payment').value=t.payment;$('status').value=t.status;$('formTitle').textContent='✎ Edit task';$('saveBtn').textContent='Save changes';$('cancelBtn').style.display='block';window.scrollTo({top:0,behavior:'smooth'})}
 $('taskForm').addEventListener('submit',async e=>{
-e.preventDefault();const item={date:$('date').value,task:$('task').value.trim(),pic:$('pic').value.trim(),amount:Number($('amount').value)||0,payment:$('payment').value,status:$('status').value};
+e.preventDefault();const item={date:$('date').value,task:$('task').value.trim(),pic:$('pic').value.trim(),amount:Number($('amount').value)||0,payment:$('payment').value,status:$('status').value,social_media:$('socialMedia').value,social_account:$('socialAccount').value};
 if(!item.date||!item.task)return;
 let saved;
 if(editing){saved=tasks.find(x=>String(x.id)===String(editing));if(saved)Object.assign(saved,item)}
