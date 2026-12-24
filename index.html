@@ -54,7 +54,7 @@ button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transpar
 .action{font-size:10px;font-weight:750;padding:8px 10px;border-radius:9px;background:#a90070;color:#fff;min-height:33px}
 .action:active{transform:scale(.97)}
 .action.delete{color:#ffd1d1;background:#54202c}
-.empty{text-align:center;padding:36px 16px;color:var(--muted);background:#171317;border:1px dashed #8b1b69;border-radius:17px;font-size:12px;line-height:1.5}
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.report-box{background:#21101c;border:1px solid #713056;border-radius:13px;padding:13px;min-width:0}.report-box span{display:block;font-size:10px;color:#d8b9ce;line-height:1.4}.report-box strong{display:block;font-size:16px;color:#ff55c7;margin-top:6px;overflow-wrap:anywhere}.report-note{font-size:10px;color:#bdaeba;line-height:1.5;margin:12px 2px 0}.empty{text-align:center;padding:36px 16px;color:var(--muted);background:#171317;border:1px dashed #8b1b69;border-radius:17px;font-size:12px;line-height:1.5}
 .empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:6px}
 @media(max-width:480px){body{padding:21px 13px 36px}.top{margin-bottom:18px}.top h1{font-size:26px}.stats{gap:7px}.stat{padding:12px 9px;border-radius:15px}.stat span{font-size:9px;min-height:25px}.stat strong{font-size:clamp(12px,3.4vw,16px)}.stat small{font-size:9px}.panel{padding:15px;border-radius:16px}.formgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.field{min-width:0;overflow:hidden}input,select{min-width:0;max-width:100%;width:100%;padding-left:9px;padding-right:9px;font-size:13px}input[type="date"]{display:block;min-width:0;width:100%;max-width:100%;font-size:12px;letter-spacing:-.3px}.task{padding:14px;border-radius:15px}.taskbottom{align-items:flex-start}.taskbottom>.actions:last-child{margin-left:auto}}
 @media(max-width:360px){.top h1{font-size:23px}.today{font-size:10px;padding:8px}.taskbottom{display:block}.taskbottom>.actions:last-child{margin:8px 0 0}}
@@ -411,7 +411,7 @@ button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transpar
 .auth-panel input{margin-bottom:10px}
 .account-bar{display:none;justify-content:space-between;align-items:center;gap:10px;margin:-7px 2px 16px;color:#ffb8e9;font-size:11px}
 .account-bar button{background:#421033;color:#ff9be1;border:1px solid #8b1b69;border-radius:9px;padding:8px 10px;font-size:11px;font-weight:750}
-body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.signed-in) main>.sectionhead,body:not(.signed-in) main>#filters,body:not(.signed-in) main>#taskList{display:none}
+body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.signed-in) main>.sectionhead,body:not(.signed-in) main>#filters,body:not(.signed-in) main>#taskList,body:not(.signed-in) main>#reports{display:none}
 #loginMessage{font-size:11px;color:#ffb8e9;margin-top:10px;overflow-wrap:anywhere}
 #syncMessage{font-size:11px;color:#ffb8e9}
 </style>
@@ -433,6 +433,8 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <div class="formgrid">
 <div class="field"><label for="date">DATE</label><input id="date" type="date" required></div>
 <div class="field"><label for="amount">AMOUNT (RM)</label><input id="amount" type="number" min="0" step="0.01" placeholder="0.00"></div>
+<div class="field"><label for="blastCost">BLAST COST (RM)</label><input id="blastCost" type="number" min="0" step="0.01" placeholder="0.00"></div>
+<div class="field"><label for="paymentDate">PAYMENT RECEIVED DATE</label><input id="paymentDate" type="date"></div>
 <div class="field full"><label for="task">TASK</label><input id="task" maxlength="160" placeholder="What needs to be done?" required></div>
 <div class="field full"><label for="pic">PIC</label><input id="pic" maxlength="100" placeholder="Person in charge"></div>
 <div class="field"><label for="socialMedia">SOCIAL MEDIA</label><select id="socialMedia"><option value="">Select platform</option><option>Threads</option><option>Instagram</option><option>Facebook</option><option>TikTok</option></select></div>
@@ -443,6 +445,17 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <button class="primary" id="saveBtn" type="submit">Add task</button>
 <button class="secondary" id="cancelBtn" type="button" style="display:none;width:100%;margin-top:8px">Cancel edit</button>
 </form>
+</section>
+<section class="panel" id="reports">
+<h2>📊 Monthly reports</h2>
+<div class="field full" style="margin-bottom:13px"><label for="reportMonth">REPORT MONTH</label><input id="reportMonth" type="month"></div>
+<div class="report-grid">
+<div class="report-box"><span>Sales</span><strong id="reportSales">RM0.00</strong></div>
+<div class="report-box"><span>Blast posting cost</span><strong id="reportCost">RM0.00</strong></div>
+<div class="report-box"><span>Net profit (Sales − Blast Cost)</span><strong id="reportProfit">RM0.00</strong></div>
+<div class="report-box"><span>Cash received</span><strong id="reportCash">RM0.00</strong></div>
+</div>
+<p class="report-note">Sales &amp; profit follow the task date. Cash received follows the payment received date. Old completed payments can be dated manually by editing the task. Blast cost left blank is counted as RM0.00.</p>
 </section>
 <div class="sectionhead"><h2>My tasks</h2><span class="count" id="taskCount">0 tasks</span></div>
 <div class="filters" id="filters">
@@ -469,6 +482,8 @@ function updateSocialAccounts(selected=''){
 }
 $('socialMedia').addEventListener('change',()=>updateSocialAccounts());
 const today=new Date();const localDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+$('reportMonth').value=localDate.slice(0,7);
+$('reportMonth').addEventListener('change',renderReports);
 $('today').textContent=today.toLocaleDateString('en-MY',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 $('date').value=localDate;
 try{tasks=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(tasks))tasks=[]}catch(e){tasks=[]}
@@ -481,7 +496,7 @@ $('authPanel').style.display=signedIn?'none':'block';
 $('accountBar').style.display=signedIn?'flex':'none';
 }
 async function syncTask(t){
-const row={id:String(t.id),user_id:currentUser.id,date:t.date,task:t.task,pic:t.pic||'',amount:Number(t.amount)||0,payment:t.payment||'Pending',status:t.status||'Pending',social_media:t.social_media||null,social_account:t.social_account||null,created:Number(t.created)||Date.now()};
+const row={id:String(t.id),user_id:currentUser.id,date:t.date,task:t.task,pic:t.pic||'',amount:Number(t.amount)||0,blast_cost:Number(t.blast_cost)||0,payment:t.payment||'Pending',payment_date:t.payment_date||null,status:t.status||'Pending',social_media:t.social_media||null,social_account:t.social_account||null,created:Number(t.created)||Date.now()};
 const {error}=await db.from('tasks').upsert(row);
 if(error)throw error;
 }
@@ -506,8 +521,18 @@ async function refreshCloud(){
 if(!currentUser)return;
 try{const {data,error}=await db.from('tasks').select('*').eq('user_id',currentUser.id).order('date',{ascending:false});if(error)throw error;tasks=data||[];cache();render();setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Sync issue: '+e.message)}
 }
+function renderReports(){
+ const month=$('reportMonth').value;
+ const inMonth=d=>!!d&&String(d).slice(0,7)===month;
+ const monthTasks=tasks.filter(t=>inMonth(t.date));
+ const sales=monthTasks.reduce((s,t)=>s+(Number(t.amount)||0),0);
+ const cost=monthTasks.reduce((s,t)=>s+(Number(t.blast_cost)||0),0);
+ const cash=tasks.filter(t=>t.payment==='Done'&&inMonth(t.payment_date)).reduce((s,t)=>s+(Number(t.amount)||0),0);
+ $('reportSales').textContent=money(sales);$('reportCost').textContent=money(cost);$('reportProfit').textContent=money(sales-cost);$('reportCash').textContent=money(cash);
+}
 function render(){
 $('totalTasks').textContent=tasks.length;
+renderReports();
 $('pendingTotal').textContent=money(tasks.filter(t=>t.payment==='Pending').reduce((s,t)=>s+(Number(t.amount)||0),0));
 $('receivedTotal').textContent=money(tasks.filter(t=>t.payment==='Done').reduce((s,t)=>s+(Number(t.amount)||0),0));
 const shown=tasks.filter(t=>filter==='All'||(filter==='Pending'&&t.status==='Pending')||(filter==='Submit'&&t.status==='Submit')||(filter==='Payment pending'&&t.payment==='Pending')||(filter==='Payment done'&&t.payment==='Done'));
@@ -521,16 +546,21 @@ const left=document.createElement('div');const name=document.createElement('div'
 const amt=document.createElement('div');amt.className='amount';amt.textContent=money(t.amount);top.append(left,amt);card.append(top);
 const meta=document.createElement('div');meta.className='meta';const p=document.createElement('span');p.className='pill '+(t.payment==='Done'?'done':'pending');p.textContent='Payment: '+t.payment;const s=document.createElement('span');s.className='pill '+(t.status==='Submit'?'done':'pending');s.textContent='Task: '+(t.status==='Submit'?'Submitted':'Pending');meta.append(p,s);if(t.social_media){const sm=document.createElement('span');sm.className='pill';sm.textContent=t.social_media+(t.social_account?' · '+t.social_account:'');meta.append(sm)}card.append(meta);
 const bottom=document.createElement('div');bottom.className='taskbottom';const quick=document.createElement('div');quick.className='actions';
-const togglePay=document.createElement('button');togglePay.className='action';togglePay.textContent=t.payment==='Done'?'Mark unpaid':'Mark paid';togglePay.onclick=async()=>{t.payment=t.payment==='Done'?'Pending':'Done';cache();render();try{await syncTask(t);setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Could not sync: '+e.message)}};
+const togglePay=document.createElement('button');togglePay.className='action';togglePay.textContent=t.payment==='Done'?'Mark unpaid':'Mark paid';togglePay.onclick=async()=>{if(t.payment==='Done'){t.payment='Pending';t.payment_date=null}else{t.payment='Done';t.payment_date=localDate}cache();render();try{await syncTask(t);setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Could not sync: '+e.message)}};
 const toggleStatus=document.createElement('button');toggleStatus.className='action';toggleStatus.textContent=t.status==='Submit'?'Reopen':'Submit';toggleStatus.onclick=async()=>{t.status=t.status==='Submit'?'Pending':'Submit';cache();render();try{await syncTask(t);setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Could not sync: '+e.message)}};
 quick.append(togglePay,toggleStatus);
 const actions=document.createElement('div');actions.className='actions';const edit=document.createElement('button');edit.className='action';edit.textContent='Edit';edit.onclick=()=>startEdit(t.id);const del=document.createElement('button');del.className='action delete';del.textContent='Delete';del.onclick=async()=>{if(confirm('Delete this task?')){tasks=tasks.filter(x=>x.id!==t.id);cache();render();const {error}=await db.from('tasks').delete().eq('id',String(t.id)).eq('user_id',currentUser.id);if(error)setMessage('Could not sync delete: '+error.message);else setMessage('Synced · '+currentUser.email)}};actions.append(edit,del);bottom.append(quick,actions);card.append(bottom);$('taskList').append(card);
 });
 }
-function resetForm(){editing=null;$('taskForm').reset();updateSocialAccounts();$('date').value=localDate;$('formTitle').textContent='＋ Add new task';$('saveBtn').textContent='Add task';$('cancelBtn').style.display='none'}
-function startEdit(id){const t=tasks.find(x=>x.id===id);if(!t)return;editing=id;$('socialMedia').value=t.social_media||'';updateSocialAccounts(t.social_account||'');$('date').value=t.date;$('task').value=t.task;$('pic').value=t.pic;$('amount').value=t.amount;$('payment').value=t.payment;$('status').value=t.status;$('formTitle').textContent='✎ Edit task';$('saveBtn').textContent='Save changes';$('cancelBtn').style.display='block';window.scrollTo({top:0,behavior:'smooth'})}
+function resetForm(){editing=null;$('taskForm').reset();updateSocialAccounts();$('date').value=localDate;$('paymentDate').value='';$('formTitle').textContent='＋ Add new task';$('saveBtn').textContent='Add task';$('cancelBtn').style.display='none'}
+function startEdit(id){const t=tasks.find(x=>x.id===id);if(!t)return;editing=id;$('socialMedia').value=t.social_media||'';updateSocialAccounts(t.social_account||'');$('date').value=t.date;$('task').value=t.task;$('pic').value=t.pic;$('amount').value=t.amount;$('blastCost').value=Number(t.blast_cost)||'';$('paymentDate').value=t.payment_date||'';$('payment').value=t.payment;$('status').value=t.status;$('formTitle').textContent='✎ Edit task';$('saveBtn').textContent='Save changes';$('cancelBtn').style.display='block';window.scrollTo({top:0,behavior:'smooth'})}
 $('taskForm').addEventListener('submit',async e=>{
-e.preventDefault();const item={date:$('date').value,task:$('task').value.trim(),pic:$('pic').value.trim(),amount:Number($('amount').value)||0,payment:$('payment').value,status:$('status').value,social_media:$('socialMedia').value,social_account:$('socialAccount').value};
+e.preventDefault();const chosenPayment=$('payment').value;
+const previous=editing?tasks.find(x=>String(x.id)===String(editing)):null;
+let receivedDate=$('paymentDate').value||null;
+if(chosenPayment==='Done'&&!receivedDate&&(!previous||previous.payment!=='Done'))receivedDate=localDate;
+if(chosenPayment!=='Done')receivedDate=null;
+const item={date:$('date').value,task:$('task').value.trim(),pic:$('pic').value.trim(),amount:Number($('amount').value)||0,blast_cost:Number($('blastCost').value)||0,payment:chosenPayment,payment_date:receivedDate,status:$('status').value,social_media:$('socialMedia').value,social_account:$('socialAccount').value};
 if(!item.date||!item.task)return;
 let saved;
 if(editing){saved=tasks.find(x=>String(x.id)===String(editing));if(saved)Object.assign(saved,item)}
