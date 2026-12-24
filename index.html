@@ -225,10 +225,23 @@ button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transpar
 }
 
 </style>
+<style>
+.auth-panel{background:#171317;border:1px solid #a51b75;border-radius:18px;padding:18px;margin:0 0 18px;box-shadow:var(--shadow)}
+.auth-panel h2{font-size:16px;margin:0 0 8px}
+.auth-panel p{font-size:12px;line-height:1.5;color:var(--muted);margin:0 0 14px}
+.auth-panel input{margin-bottom:10px}
+.account-bar{display:none;justify-content:space-between;align-items:center;gap:10px;margin:-7px 2px 16px;color:#ffb8e9;font-size:11px}
+.account-bar button{background:#421033;color:#ff9be1;border:1px solid #8b1b69;border-radius:9px;padding:8px 10px;font-size:11px;font-weight:750}
+body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.signed-in) main>.sectionhead,body:not(.signed-in) main>#filters,body:not(.signed-in) main>#taskList{display:none}
+#loginMessage{font-size:11px;color:#ffb8e9;margin-top:10px;overflow-wrap:anywhere}
+#syncMessage{font-size:11px;color:#ffb8e9}
+</style>
 </head>
 <body>
 <main>
 <header class="top"><div><div class="eyebrow">Your little workspace</div><h1>My Task Diary ✨</h1></div><div class="today" id="today"></div></header>
+<section class="auth-panel" id="authPanel"><h2>Welcome to My Task Diary 💗</h2><p>Log in with your email to keep your tasks in sync between Safari and your Home Screen.</p><form id="loginForm"><input id="loginEmail" type="email" placeholder="Enter your email address" autocomplete="email" required><button class="primary" id="loginBtn" type="submit" style="margin-top:0">Send login link</button></form><div id="loginMessage"></div></section>
+<div class="account-bar" id="accountBar"><span id="syncMessage">Connecting…</span><button id="logoutBtn" type="button">Sign out</button></div>
 <section class="stats">
 <div class="stat"><span>All tasks</span><strong id="totalTasks">0</strong><small>Tasks recorded</small></div>
 <div class="stat"><span>Payment pending</span><strong id="pendingTotal">RM0.00</strong><small>Awaiting payment</small></div>
@@ -255,17 +268,53 @@ button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transpar
 </div>
 <div id="taskList"></div>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
+const SUPABASE_URL='https://kiahyvlexpgkwxtfunyj.supabase.co';
+const SUPABASE_KEY='sb_publishable_aLzu_JMly9ifc7WT7ONr9w_o9xFJZLh';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const KEY='myTaskDiary.v1';
-let tasks=[];let editing=null;let filter='All';
+let tasks=[];let editing=null;let filter='All';let currentUser=null;
 const today=new Date();const localDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
 $('today').textContent=today.toLocaleDateString('en-MY',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 $('date').value=localDate;
 try{tasks=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(tasks))tasks=[]}catch(e){tasks=[]}
 const money=n=>'RM'+(Number(n)||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
-const save=()=>localStorage.setItem(KEY,JSON.stringify(tasks));
+const cache=()=>localStorage.setItem(KEY,JSON.stringify(tasks));
+function setMessage(msg){$('syncMessage').textContent=msg}
+function showApp(signedIn){
+document.body.classList.toggle('signed-in',signedIn);
+$('authPanel').style.display=signedIn?'none':'block';
+$('accountBar').style.display=signedIn?'flex':'none';
+}
+async function syncTask(t){
+const row={id:String(t.id),user_id:currentUser.id,date:t.date,task:t.task,pic:t.pic||'',amount:Number(t.amount)||0,payment:t.payment||'Pending',status:t.status||'Pending',created:Number(t.created)||Date.now()};
+const {error}=await db.from('tasks').upsert(row);
+if(error)throw error;
+}
+async function loadCloud(){
+setMessage('Syncing your tasks…');
+const {data,error}=await db.from('tasks').select('*').eq('user_id',currentUser.id).order('date',{ascending:false});
+if(error)throw error;
+const marker='myTaskDiary.cloudMigrated.'+currentUser.id;
+if(!localStorage.getItem(marker)){
+  const existing=Array.isArray(tasks)?tasks:[];
+  if(existing.length){
+    for(const t of existing) await syncTask(t);
+    const {data:merged,error:mergeError}=await db.from('tasks').select('*').eq('user_id',currentUser.id).order('date',{ascending:false});
+    if(mergeError)throw mergeError;
+    tasks=merged||[];
+  }else tasks=data||[];
+  localStorage.setItem(marker,'yes');
+}else tasks=data||[];
+cache();render();setMessage('Synced · '+currentUser.email);
+}
+async function refreshCloud(){
+if(!currentUser)return;
+try{const {data,error}=await db.from('tasks').select('*').eq('user_id',currentUser.id).order('date',{ascending:false});if(error)throw error;tasks=data||[];cache();render();setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Sync issue: '+e.message)}
+}
 function render(){
 $('totalTasks').textContent=tasks.length;
 $('pendingTotal').textContent=money(tasks.filter(t=>t.payment==='Pending').reduce((s,t)=>s+(Number(t.amount)||0),0));
@@ -281,18 +330,45 @@ const left=document.createElement('div');const name=document.createElement('div'
 const amt=document.createElement('div');amt.className='amount';amt.textContent=money(t.amount);top.append(left,amt);card.append(top);
 const meta=document.createElement('div');meta.className='meta';const p=document.createElement('span');p.className='pill '+(t.payment==='Done'?'done':'pending');p.textContent='Payment: '+t.payment;const s=document.createElement('span');s.className='pill '+(t.status==='Submit'?'done':'pending');s.textContent='Task: '+(t.status==='Submit'?'Submitted':'Pending');meta.append(p,s);card.append(meta);
 const bottom=document.createElement('div');bottom.className='taskbottom';const quick=document.createElement('div');quick.className='actions';
-const togglePay=document.createElement('button');togglePay.className='action';togglePay.textContent=t.payment==='Done'?'Mark unpaid':'Mark paid';togglePay.onclick=()=>{t.payment=t.payment==='Done'?'Pending':'Done';save();render()};
-const toggleStatus=document.createElement('button');toggleStatus.className='action';toggleStatus.textContent=t.status==='Submit'?'Reopen':'Submit';toggleStatus.onclick=()=>{t.status=t.status==='Submit'?'Pending':'Submit';save();render()};
+const togglePay=document.createElement('button');togglePay.className='action';togglePay.textContent=t.payment==='Done'?'Mark unpaid':'Mark paid';togglePay.onclick=async()=>{t.payment=t.payment==='Done'?'Pending':'Done';cache();render();try{await syncTask(t);setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Could not sync: '+e.message)}};
+const toggleStatus=document.createElement('button');toggleStatus.className='action';toggleStatus.textContent=t.status==='Submit'?'Reopen':'Submit';toggleStatus.onclick=async()=>{t.status=t.status==='Submit'?'Pending':'Submit';cache();render();try{await syncTask(t);setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Could not sync: '+e.message)}};
 quick.append(togglePay,toggleStatus);
-const actions=document.createElement('div');actions.className='actions';const edit=document.createElement('button');edit.className='action';edit.textContent='Edit';edit.onclick=()=>startEdit(t.id);const del=document.createElement('button');del.className='action delete';del.textContent='Delete';del.onclick=()=>{if(confirm('Delete this task?')){tasks=tasks.filter(x=>x.id!==t.id);if(editing===t.id)resetForm();save();render()}};actions.append(edit,del);bottom.append(quick,actions);card.append(bottom);$('taskList').append(card);
+const actions=document.createElement('div');actions.className='actions';const edit=document.createElement('button');edit.className='action';edit.textContent='Edit';edit.onclick=()=>startEdit(t.id);const del=document.createElement('button');del.className='action delete';del.textContent='Delete';del.onclick=async()=>{if(confirm('Delete this task?')){tasks=tasks.filter(x=>x.id!==t.id);cache();render();const {error}=await db.from('tasks').delete().eq('id',String(t.id)).eq('user_id',currentUser.id);if(error)setMessage('Could not sync delete: '+error.message);else setMessage('Synced · '+currentUser.email)}};actions.append(edit,del);bottom.append(quick,actions);card.append(bottom);$('taskList').append(card);
 });
 }
 function resetForm(){editing=null;$('taskForm').reset();$('date').value=localDate;$('formTitle').textContent='＋ Add new task';$('saveBtn').textContent='Add task';$('cancelBtn').style.display='none'}
 function startEdit(id){const t=tasks.find(x=>x.id===id);if(!t)return;editing=id;$('date').value=t.date;$('task').value=t.task;$('pic').value=t.pic;$('amount').value=t.amount;$('payment').value=t.payment;$('status').value=t.status;$('formTitle').textContent='✎ Edit task';$('saveBtn').textContent='Save changes';$('cancelBtn').style.display='block';window.scrollTo({top:0,behavior:'smooth'})}
-$('taskForm').addEventListener('submit',e=>{e.preventDefault();const item={date:$('date').value,task:$('task').value.trim(),pic:$('pic').value.trim(),amount:Number($('amount').value)||0,payment:$('payment').value,status:$('status').value};if(!item.date||!item.task)return;if(editing){const t=tasks.find(x=>x.id===editing);if(t)Object.assign(t,item)}else{tasks.push({...item,id:String(Date.now())+Math.random().toString(16).slice(2),created:Date.now()})}save();resetForm();render()});
+$('taskForm').addEventListener('submit',async e=>{
+e.preventDefault();const item={date:$('date').value,task:$('task').value.trim(),pic:$('pic').value.trim(),amount:Number($('amount').value)||0,payment:$('payment').value,status:$('status').value};
+if(!item.date||!item.task)return;
+let saved;
+if(editing){saved=tasks.find(x=>String(x.id)===String(editing));if(saved)Object.assign(saved,item)}
+else{saved={...item,id:String(Date.now())+Math.random().toString(16).slice(2),created:Date.now()};tasks.push(saved)}
+cache();resetForm();render();setMessage('Saving to cloud…');
+try{await syncTask(saved);setMessage('Synced · '+currentUser.email)}catch(err){setMessage('Saved on this device; cloud sync failed: '+err.message)}
+});
 $('cancelBtn').addEventListener('click',resetForm);
 $('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render()});
-render();
+$('loginForm').addEventListener('submit',async e=>{
+e.preventDefault();const email=$('loginEmail').value.trim();$('loginBtn').disabled=true;$('loginBtn').textContent='Sending link…';$('loginMessage').textContent='';
+const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+$('loginBtn').disabled=false;$('loginBtn').textContent='Send login link';
+$('loginMessage').textContent=error?'Error: '+error.message:'Login link sent! Check your email and open the link on this device.';
+});
+$('logoutBtn').addEventListener('click',async()=>{await db.auth.signOut();currentUser=null;showApp(false);$('loginMessage').textContent='You have signed out.'});
+db.auth.onAuthStateChange(async(event,session)=>{
+currentUser=session?.user||null;
+if(currentUser){
+showApp(true);
+try{await loadCloud()}catch(e){setMessage('Sync error: '+e.message)}
+}else{showApp(false);render()}
+});
+db.auth.getSession().then(async({data,error})=>{
+if(error){$('loginMessage').textContent=error.message;return}
+currentUser=data.session?.user||null;
+if(currentUser){showApp(true);try{await loadCloud()}catch(e){setMessage('Sync error: '+e.message)}}
+else{showApp(false);render()}
+});
 })();
 </script>
 </body>
