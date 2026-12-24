@@ -241,6 +241,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <main>
 <header class="top"><div><div class="eyebrow">Your little workspace</div><h1>My Task Diary ✨</h1></div><div class="today" id="today"></div></header>
 <section class="auth-panel" id="authPanel"><h2>Welcome to My Task Diary 💗</h2><p>Log in with your email to keep your tasks in sync between Safari and your Home Screen.</p><form id="loginForm"><input id="loginEmail" type="email" placeholder="Enter your email address" autocomplete="email" required><input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" minlength="6" required><button class="primary" id="loginBtn" type="submit" style="margin-top:0">Log in</button><button class="secondary" id="resetPasswordBtn" type="button" style="width:100%;margin-top:9px">Set / reset password</button></form><div id="loginMessage"></div></section>
+<section class="auth-panel" id="passwordSetupPanel" style="display:none"><h2>Create your password 💗</h2><p>Set a password for future logins.</p><form id="passwordSetupForm"><input id="newPassword" type="password" placeholder="New password (at least 6 characters)" minlength="6" autocomplete="new-password" required><button class="primary" type="submit" style="margin-top:0">Save password</button></form><div id="passwordSetupMessage"></div></section>
 <div class="account-bar" id="accountBar"><span id="syncMessage">Connecting…</span><button id="logoutBtn" type="button">Sign out</button></div>
 <section class="stats">
 <div class="stat"><span>All tasks</span><strong id="totalTasks">0</strong><small>Tasks recorded</small></div>
@@ -356,6 +357,12 @@ const {error}=await db.auth.signInWithPassword({email,password});
 $('loginBtn').disabled=false;$('loginBtn').textContent='Log in';
 $('loginMessage').textContent=error?'Login failed: '+error.message:'Login successful!';
 });
+$('passwordSetupForm').addEventListener('submit',async e=>{
+e.preventDefault();const password=$('newPassword').value;$('passwordSetupMessage').textContent='Saving password…';
+const {error}=await db.auth.updateUser({password});
+if(error){$('passwordSetupMessage').textContent='Error: '+error.message;return}
+$('passwordSetupPanel').style.display='none';$('newPassword').value='';$('loginMessage').textContent='Password saved! You can now log in with your email and password.';
+});
 $('resetPasswordBtn').addEventListener('click',async()=>{
 const email=$('loginEmail').value.trim();
 if(!email){$('loginMessage').textContent='Enter your email address first.';$('loginEmail').focus();return}
@@ -367,6 +374,7 @@ $('loginMessage').textContent=error?'Error: '+error.message:'Password setup link
 $('logoutBtn').addEventListener('click',async()=>{await db.auth.signOut();currentUser=null;showApp(false);$('loginMessage').textContent='You have signed out.'});
 db.auth.onAuthStateChange((event,session)=>{
 currentUser=session?.user||null;
+if(event==='PASSWORD_RECOVERY'){$('passwordSetupPanel').style.display='block';$('authPanel').style.display='none';}
 if(currentUser){
 showApp(true);
 setTimeout(()=>loadCloud().catch(e=>setMessage('Sync error: '+e.message)),0);
