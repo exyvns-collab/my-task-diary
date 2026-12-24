@@ -356,11 +356,11 @@ $('loginBtn').disabled=false;$('loginBtn').textContent='Send login link';
 $('loginMessage').textContent=error?'Error: '+error.message:'Login link sent! Check your email and open the link on this device.';
 });
 $('logoutBtn').addEventListener('click',async()=>{await db.auth.signOut();currentUser=null;showApp(false);$('loginMessage').textContent='You have signed out.'});
-db.auth.onAuthStateChange(async(event,session)=>{
+db.auth.onAuthStateChange((event,session)=>{
 currentUser=session?.user||null;
 if(currentUser){
 showApp(true);
-try{await loadCloud()}catch(e){setMessage('Sync error: '+e.message)}
+setTimeout(()=>loadCloud().catch(e=>setMessage('Sync error: '+e.message)),0);
 }else{showApp(false);render()}
 });
 db.auth.getSession().then(async({data,error})=>{
