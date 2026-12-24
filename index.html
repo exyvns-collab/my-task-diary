@@ -240,7 +240,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <body>
 <main>
 <header class="top"><div><div class="eyebrow">Your little workspace</div><h1>My Task Diary ✨</h1></div><div class="today" id="today"></div></header>
-<section class="auth-panel" id="authPanel"><h2>Welcome to My Task Diary 💗</h2><p>Log in with your email to keep your tasks in sync between Safari and your Home Screen.</p><form id="loginForm"><input id="loginEmail" type="email" placeholder="Enter your email address" autocomplete="email" required><button class="primary" id="loginBtn" type="submit" style="margin-top:0">Send login link</button></form><div id="loginMessage"></div></section>
+<section class="auth-panel" id="authPanel"><h2>Welcome to My Task Diary 💗</h2><p>Log in with your email to keep your tasks in sync between Safari and your Home Screen.</p><form id="loginForm"><input id="loginEmail" type="email" placeholder="Enter your email address" autocomplete="email" required><input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" minlength="6" required><button class="primary" id="loginBtn" type="submit" style="margin-top:0">Log in</button><button class="secondary" id="resetPasswordBtn" type="button" style="width:100%;margin-top:9px">Set / reset password</button></form><div id="loginMessage"></div></section>
 <div class="account-bar" id="accountBar"><span id="syncMessage">Connecting…</span><button id="logoutBtn" type="button">Sign out</button></div>
 <section class="stats">
 <div class="stat"><span>All tasks</span><strong id="totalTasks">0</strong><small>Tasks recorded</small></div>
@@ -350,10 +350,19 @@ try{await syncTask(saved);setMessage('Synced · '+currentUser.email)}catch(err){
 $('cancelBtn').addEventListener('click',resetForm);
 $('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render()});
 $('loginForm').addEventListener('submit',async e=>{
-e.preventDefault();const email=$('loginEmail').value.trim();$('loginBtn').disabled=true;$('loginBtn').textContent='Sending link…';$('loginMessage').textContent='';
-const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
-$('loginBtn').disabled=false;$('loginBtn').textContent='Send login link';
-$('loginMessage').textContent=error?'Error: '+error.message:'Login link sent! Check your email and open the link on this device.';
+e.preventDefault();const email=$('loginEmail').value.trim();const password=$('loginPassword').value;
+$('loginBtn').disabled=true;$('loginBtn').textContent='Logging in…';$('loginMessage').textContent='';
+const {error}=await db.auth.signInWithPassword({email,password});
+$('loginBtn').disabled=false;$('loginBtn').textContent='Log in';
+$('loginMessage').textContent=error?'Login failed: '+error.message:'Login successful!';
+});
+$('resetPasswordBtn').addEventListener('click',async()=>{
+const email=$('loginEmail').value.trim();
+if(!email){$('loginMessage').textContent='Enter your email address first.';$('loginEmail').focus();return}
+$('resetPasswordBtn').disabled=true;$('resetPasswordBtn').textContent='Sending email…';$('loginMessage').textContent='';
+const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+$('resetPasswordBtn').disabled=false;$('resetPasswordBtn').textContent='Set / reset password';
+$('loginMessage').textContent=error?'Error: '+error.message:'Password setup link sent! Open the email to create your password, then return here to log in.';
 });
 $('logoutBtn').addEventListener('click',async()=>{await db.auth.signOut();currentUser=null;showApp(false);$('loginMessage').textContent='You have signed out.'});
 db.auth.onAuthStateChange((event,session)=>{
