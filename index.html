@@ -360,6 +360,49 @@ button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transpar
   align-self:center!important;
   margin:0!important;
 }
+\n
+\n\n/* iPhone Safari date field: center the date vertically like Amount */
+#date{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  height:46px!important;
+  min-height:46px!important;
+  max-height:46px!important;
+  line-height:46px!important;
+  padding:0 8px!important;
+}
+#date::-webkit-date-and-time-value{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  height:46px!important;
+  min-height:46px!important;
+  line-height:46px!important;
+  margin:0!important;
+  padding:0!important;
+}
+#date::-webkit-datetime-edit{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  height:46px!important;
+  line-height:46px!important;
+  padding:0!important;
+  margin:0!important;
+}
+#date::-webkit-datetime-edit-fields-wrapper{
+  display:flex!important;
+  align-items:center!important;
+  height:46px!important;
+  line-height:46px!important;
+  padding:0!important;
+  margin:0!important;
+}
+#date::-webkit-calendar-picker-indicator{
+  align-self:center!important;
+  margin:0!important;
+}
 \n</style>
 <style>
 .auth-panel{background:#171317;border:1px solid #a51b75;border-radius:18px;padding:18px;margin:0 0 18px;box-shadow:var(--shadow)}
