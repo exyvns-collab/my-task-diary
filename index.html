@@ -93,6 +93,56 @@ button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transpar
     padding:0;
   }
 }
+
+/* Final iPhone Date / Amount alignment */
+.formgrid{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:stretch;
+  column-gap:12px;
+}
+.formgrid>.field:not(.full){
+  width:100%;
+  min-width:0;
+  max-width:100%;
+}
+#date,#amount{
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  height:50px;
+  min-height:50px;
+  box-sizing:border-box;
+  margin:0;
+}
+#date{
+  -webkit-appearance:none;
+  appearance:none;
+  padding-left:7px;
+  padding-right:4px;
+  font-size:11px;
+  letter-spacing:-.5px;
+}
+#date::-webkit-date-and-time-value{
+  display:block;
+  width:100%;
+  min-width:0;
+  text-align:left;
+}
+#date::-webkit-calendar-picker-indicator{
+  display:none;
+  -webkit-appearance:none;
+}
+#amount{
+  padding-left:9px;
+  padding-right:9px;
+  font-size:13px;
+}
+@media(max-width:480px){
+  .formgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;}
+  .formgrid>.field:not(.full){overflow:hidden;}
+}
+
 </style>
 </head>
 <body>
