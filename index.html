@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f5f2">
+<title>My Task Diary</title>
+<style>
+:root{--bg:#f8f5f2;--card:#fff;--ink:#292522;--muted:#827a74;--line:#eee7e1;--accent:#8b5261;--soft:#f4e9ec;--green:#e8f4ec;--greenink:#287344;--amber:#fff3db;--amberink:#946313;--shadow:0 8px 28px rgba(64,43,35,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:24px 14px 40px}
+main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--accent);font-weight:800;text-transform:uppercase}.top h1{font-size:29px;margin:5px 0 0;letter-spacing:-1px}.today{font-size:12px;color:var(--muted);text-align:right}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}.stat,.panel,.task{background:var(--card);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}.stat{padding:14px 12px}.stat span{display:block;color:var(--muted);font-size:11px}.stat strong{display:block;font-size:20px;margin-top:7px}.stat small{font-size:10px;color:var(--muted)}
+.panel{padding:17px;margin-bottom:17px}.panel h2{font-size:16px;margin:0 0 14px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}label{font-size:11px;font-weight:700;color:#655d57}input,select{width:100%;border:1px solid var(--line);border-radius:11px;background:#fff;padding:12px;font:inherit;font-size:14px;color:var(--ink);min-width:0}input:focus,select:focus{outline:2px solid #d9b9c2;border-color:var(--accent)}button{font:inherit;cursor:pointer;border:0}.primary{background:var(--accent);color:#fff;border-radius:12px;padding:13px 16px;font-weight:700;width:100%;margin-top:14px}.secondary{background:var(--soft);color:var(--accent);border-radius:10px;padding:9px 12px;font-size:12px;font-weight:700}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:20px 2px 11px}.sectionhead h2{font-size:17px;margin:0}.count{font-size:12px;color:var(--muted)}.filters{display:flex;gap:7px;overflow:auto;padding:1px 0 12px}.filter{white-space:nowrap;background:#fff;border:1px solid var(--line);padding:8px 12px;border-radius:99px;font-size:12px;color:var(--muted)}.filter.active{background:var(--soft);color:var(--accent);border-color:#e5cbd3;font-weight:700}.task{padding:15px;margin-bottom:10px}.tasktop{display:flex;justify-content:space-between;gap:10px}.taskname{font-size:15px;font-weight:750;overflow-wrap:anywhere}.taskdate{font-size:11px;color:var(--muted);margin-top:5px}.meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.pill{font-size:10px;font-weight:700;padding:6px 9px;border-radius:99px;background:#f3f0ed;color:#6d625b}.pill.done{background:var(--green);color:var(--greenink)}.pill.pending{background:var(--amber);color:var(--amberink)}.taskbottom{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:13px;padding-top:11px}.amount{font-weight:800;font-size:14px}.actions{display:flex;gap:7px}.action{font-size:11px;padding:7px 9px;border-radius:8px;background:#f4f1ee;color:#625952}.action.delete{color:#a04444;background:#fbebeb}.empty{text-align:center;padding:34px 15px;color:var(--muted);background:#fff;border:1px dashed #e5d9d1;border-radius:16px;font-size:13px}.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:6px}
+@media(max-width:440px){body{padding:18px 12px 30px}.top h1{font-size:25px}.stat{padding:12px 9px}.stat strong{font-size:17px}.formgrid{gap:9px}.panel{padding:14px}.task{padding:13px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div><div class="eyebrow">Your little workspace</div><h1>My Task Diary ✨</h1></div><div class="today" id="today"></div></header>
+<section class="stats">
+<div class="stat"><span>All tasks</span><strong id="totalTasks">0</strong><small>Tasks recorded</small></div>
+<div class="stat"><span>Payment pending</span><strong id="pendingTotal">RM0.00</strong><small>Awaiting payment</small></div>
+<div class="stat"><span>Payment received</span><strong id="receivedTotal">RM0.00</strong><small>Successfully paid</small></div>
+</section>
+<section class="panel">
+<h2 id="formTitle">＋ Add new task</h2>
+<form id="taskForm">
+<div class="formgrid">
+<div class="field"><label for="date">DATE</label><input id="date" type="date" required></div>
+<div class="field"><label for="amount">AMOUNT (RM)</label><input id="amount" type="number" min="0" step="0.01" placeholder="0.00"></div>
+<div class="field full"><label for="task">TASK</label><input id="task" maxlength="160" placeholder="What needs to be done?" required></div>
+<div class="field full"><label for="pic">PIC</label><input id="pic" maxlength="100" placeholder="Person in charge"></div>
+<div class="field"><label for="payment">PAYMENT STATUS</label><select id="payment"><option value="Pending">Pending</option><option value="Done">Done</option></select></div>
+<div class="field"><label for="status">TASK STATUS</label><select id="status"><option value="Pending">Pending</option><option value="Submit">Submit</option></select></div>
+</div>
+<button class="primary" id="saveBtn" type="submit">Add task</button>
+<button class="secondary" id="cancelBtn" type="button" style="display:none;width:100%;margin-top:8px">Cancel edit</button>
+</form>
+</section>
+<div class="sectionhead"><h2>My tasks</h2><span class="count" id="taskCount">0 tasks</span></div>
+<div class="filters" id="filters">
+<button class="filter active" data-filter="All">All</button><button class="filter" data-filter="Pending">Pending</button><button class="filter" data-filter="Submit">Submitted</button><button class="filter" data-filter="Payment pending">Payment pending</button><button class="filter" data-filter="Payment done">Paid</button>
+</div>
+<div id="taskList"></div>
+</main>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const KEY='myTaskDiary.v1';
+let tasks=[];let editing=null;let filter='All';
+const today=new Date();const localDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+$('today').textContent=today.toLocaleDateString('en-MY',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+$('date').value=localDate;
+try{tasks=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(tasks))tasks=[]}catch(e){tasks=[]}
+const money=n=>'RM'+(Number(n)||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const save=()=>localStorage.setItem(KEY,JSON.stringify(tasks));
+function render(){
+$('totalTasks').textContent=tasks.length;
+$('pendingTotal').textContent=money(tasks.filter(t=>t.payment==='Pending').reduce((s,t)=>s+(Number(t.amount)||0),0));
+$('receivedTotal').textContent=money(tasks.filter(t=>t.payment==='Done').reduce((s,t)=>s+(Number(t.amount)||0),0));
+const shown=tasks.filter(t=>filter==='All'||(filter==='Pending'&&t.status==='Pending')||(filter==='Submit'&&t.status==='Submit')||(filter==='Payment pending'&&t.payment==='Pending')||(filter==='Payment done'&&t.payment==='Done'));
+$('taskCount').textContent=shown.length+' task'+(shown.length===1?'':'s');
+$('taskList').innerHTML='';
+if(!shown.length){$('taskList').innerHTML='<div class="empty"><b>Nothing here yet 🌷</b>Add your first task using the form above.</div>';return}
+shown.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created).forEach(t=>{
+const card=document.createElement('article');card.className='task';
+const top=document.createElement('div');top.className='tasktop';
+const left=document.createElement('div');const name=document.createElement('div');name.className='taskname';name.textContent=t.task;const date=document.createElement('div');date.className='taskdate';date.textContent=new Date(t.date+'T00:00:00').toLocaleDateString('en-MY',{day:'numeric',month:'short',year:'numeric'})+' · PIC: '+(t.pic||'—');left.append(name,date);
+const amt=document.createElement('div');amt.className='amount';amt.textContent=money(t.amount);top.append(left,amt);card.append(top);
+const meta=document.createElement('div');meta.className='meta';const p=document.createElement('span');p.className='pill '+(t.payment==='Done'?'done':'pending');p.textContent='Payment: '+t.payment;const s=document.createElement('span');s.className='pill '+(t.status==='Submit'?'done':'pending');s.textContent='Task: '+(t.status==='Submit'?'Submitted':'Pending');meta.append(p,s);card.append(meta);
+const bottom=document.createElement('div');bottom.className='taskbottom';const quick=document.createElement('div');quick.className='actions';
+const togglePay=document.createElement('button');togglePay.className='action';togglePay.textContent=t.payment==='Done'?'Mark unpaid':'Mark paid';togglePay.onclick=()=>{t.payment=t.payment==='Done'?'Pending':'Done';save();render()};
+const toggleStatus=document.createElement('button');toggleStatus.className='action';toggleStatus.textContent=t.status==='Submit'?'Reopen':'Submit';toggleStatus.onclick=()=>{t.status=t.status==='Submit'?'Pending':'Submit';save();render()};
+quick.append(togglePay,toggleStatus);
+const actions=document.createElement('div');actions.className='actions';const edit=document.createElement('button');edit.className='action';edit.textContent='Edit';edit.onclick=()=>startEdit(t.id);const del=document.createElement('button');del.className='action delete';del.textContent='Delete';del.onclick=()=>{if(confirm('Delete this task?')){tasks=tasks.filter(x=>x.id!==t.id);if(editing===t.id)resetForm();save();render()}};actions.append(edit,del);bottom.append(quick,actions);card.append(bottom);$('taskList').append(card);
+});
+}
+function resetForm(){editing=null;$('taskForm').reset();$('date').value=localDate;$('formTitle').textContent='＋ Add new task';$('saveBtn').textContent='Add task';$('cancelBtn').style.display='none'}
+function startEdit(id){const t=tasks.find(x=>x.id===id);if(!t)return;editing=id;$('date').value=t.date;$('task').value=t.task;$('pic').value=t.pic;$('amount').value=t.amount;$('payment').value=t.payment;$('status').value=t.status;$('formTitle').textContent='✎ Edit task';$('saveBtn').textContent='Save changes';$('cancelBtn').style.display='block';window.scrollTo({top:0,behavior:'smooth'})}
+$('taskForm').addEventListener('submit',e=>{e.preventDefault();const item={date:$('date').value,task:$('task').value.trim(),pic:$('pic').value.trim(),amount:Number($('amount').value)||0,payment:$('payment').value,status:$('status').value};if(!item.date||!item.task)return;if(editing){const t=tasks.find(x=>x.id===editing);if(t)Object.assign(t,item)}else{tasks.push({...item,id:String(Date.now())+Math.random().toString(16).slice(2),created:Date.now()})}save();resetForm();render()});
+$('cancelBtn').addEventListener('click',resetForm);
+$('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render()});
+render();
+})();
+</script>
+</body>
+</html>
