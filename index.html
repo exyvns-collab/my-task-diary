@@ -425,6 +425,20 @@ body:not(.signed-in) #taskPage,body:not(.signed-in) #reportPage{display:none!imp
 body:not(.signed-in) #bottomNav{display:none!important}
 @media(max-width:480px){.bottom-nav{gap:8px;padding-left:12px;padding-right:12px}.nav-item{min-height:54px}}
 
+
+/* Collapsible Add Task and Monthly Reports sections */
+.collapsible-panel{padding:0;overflow:hidden}
+.panel-dropdown-title{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:66px;padding:18px 19px;cursor:pointer;font-size:16px;font-weight:800}
+.panel-dropdown-title::-webkit-details-marker{display:none}
+.dropdown-chevron{width:10px;height:10px;border-right:2px solid #ff55c7;border-bottom:2px solid #ff55c7;transform:rotate(45deg);transition:transform .18s ease;flex:none;margin:0 5px 5px 0}
+.collapsible-panel[open]>.panel-dropdown-title .dropdown-chevron{transform:rotate(225deg);margin-top:8px;margin-bottom:0}
+#addTaskDropdown>#taskForm{padding:0 19px 19px}
+#monthlyReportsDropdown>.field{margin:0 19px 16px!important}
+#monthlyReportsDropdown>.report-accordion{margin-left:19px;margin-right:19px}
+#monthlyReportsDropdown>.report-note{margin:12px 19px 18px}
+#reportMonth{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:50px;min-height:50px;margin:0;padding:0 12px;border:1px solid #503746;border-radius:12px;background:#0e0c0e;color:var(--ink);font-family:inherit;font-size:14px;line-height:normal;appearance:none;-webkit-appearance:none;color-scheme:dark}
+#reportMonth::-webkit-calendar-picker-indicator{margin:0;opacity:.8}
+
 </style>
 <style>
 .auth-panel{background:#171317;border:1px solid #a51b75;border-radius:18px;padding:18px;margin:0 0 18px;box-shadow:var(--shadow)}
@@ -450,8 +464,8 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <div class="stat"><span>Payment pending</span><strong id="pendingTotal">RM0.00</strong><small>Awaiting payment</small></div>
 <div class="stat"><span>Payment received</span><strong id="receivedTotal">RM0.00</strong><small>Successfully paid</small></div>
 </section>
-<section class="panel">
-<h2 id="formTitle">＋ Add new task</h2>
+<details class="panel collapsible-panel" id="addTaskDropdown">
+<summary class="panel-dropdown-title"><span id="formTitle">＋ Add new task</span><span class="dropdown-chevron" aria-hidden="true"></span></summary>
 <form id="taskForm">
 <div class="formgrid">
 <div class="field"><label for="date">DATE</label><input id="date" type="date" required></div>
@@ -468,7 +482,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <button class="primary" id="saveBtn" type="submit">Add task</button>
 <button class="secondary" id="cancelBtn" type="button" style="display:none;width:100%;margin-top:8px">Cancel edit</button>
 </form>
-</section>
+</details>
 
 <div class="sectionhead"><h2>My tasks</h2><span class="count" id="taskCount">0 tasks</span></div>
 <div class="filters" id="filters">
@@ -477,25 +491,26 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <div id="taskList"></div>
 </section>
 <section class="page" id="reportPage">
-<section class="panel" id="reports">
-<h2>📊 Monthly reports</h2>
+<details class="panel collapsible-panel" id="reports">
+<summary class="panel-dropdown-title"><span>📊 Monthly reports</span><span class="dropdown-chevron" aria-hidden="true"></span></summary>
 <div class="field full" style="margin-bottom:16px"><label for="reportMonth">REPORT MONTH</label><input id="reportMonth" type="month"></div>
 <details class="report-accordion" open>
-<summary><span>💰 Sales Report</span><span class="accordion-hint">Tap to view</span></summary>
+<summary><span>💰 Sales Report</span></summary>
 <div class="report-box"><span>Total sales</span><strong id="reportSales">RM0.00</strong></div>
 </details>
 <details class="report-accordion">
-<summary><span>📈 P&amp;L Report</span><span class="accordion-hint">Tap to view</span></summary>
+<summary><span>📈 P&amp;L Report</span></summary>
 <div class="report-grid">
 <div class="report-box"><span>Blast posting cost</span><strong id="reportCost">RM0.00</strong></div>
 <div class="report-box"><span>Net profit (Sales − Blast Cost)</span><strong id="reportProfit">RM0.00</strong></div>
 </div>
 </details>
 <details class="report-accordion">
-<summary><span>💳 Cash Flow Report</span><span class="accordion-hint">Tap to view</span></summary>
+<summary><span>💳 Cash Flow Report</span></summary>
 <div class="report-box"><span>Cash received</span><strong id="reportCash">RM0.00</strong></div>
 </details>
 <p class="report-note">Sales &amp; profit follow the task date. Cash received follows the payment received date. Old completed payments can be dated manually by editing the task. Blast cost left blank is counted as RM0.00.</p>
+</details>
 </section>
 </main>
 <nav class="bottom-nav" id="bottomNav" aria-label="Main navigation">
