@@ -459,6 +459,7 @@ body:not(.signed-in) #bottomNav{display:none!important}
 #yearlyReports>.report-note{margin:12px 19px 18px}
 
 
+.year-chart-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 12px 12px}.year-chart-switch button{padding:11px 8px;border:1px solid #713056;border-radius:10px;background:#21101c;color:#e8cddd;font-size:12px;font-weight:750}.year-chart-switch button.active{background:#ff00a8;border-color:#ff00a8;color:#fff}
 .year-chart-wrap{position:relative;height:300px;margin:0 12px 16px;padding:12px 8px 8px;border:1px solid #713056;border-radius:14px;background:#171017}
 .year-month-buttons{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin:-5px 12px 16px}.year-month-buttons button{min-width:0;padding:9px 0;border:1px solid #61304f;border-radius:7px;background:#21101c;color:#e8cddd;font-size:9px;font-weight:750}.year-month-buttons button.active{background:#ff00a8;border-color:#ff00a8;color:#fff}.year-month-detail{margin:-5px 12px 16px;padding:13px 14px;border:1px solid #713056;border-radius:12px;background:#21101c;color:#f5d9eb;font-size:12px;line-height:1.8}
 .year-month-detail strong{color:#ff70ce}.year-month-detail[hidden]{display:none}
@@ -523,7 +524,8 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <details class="panel collapsible-panel" id="yearlyReports">
 <summary class="panel-dropdown-title"><span>📅 Yearly Report</span><span class="dropdown-chevron" aria-hidden="true"></span></summary>
 <div class="field full yearly-year-field"><label for="reportYear">REPORT YEAR</label><input id="reportYear" type="number" min="2000" max="2100" step="1"></div>
-<div class="year-chart-wrap"><canvas id="yearReportChart" role="img" aria-label="Yearly report chart showing monthly sales, blast cost, net profit, cash received and task count from January to December"></canvas></div>
+<div class="year-chart-switch" id="yearChartSwitch"><button type="button" class="active" data-chart-mode="report">Financial Report</button><button type="button" data-chart-mode="tasks">Task Count</button></div>
+<div class="year-chart-wrap"><canvas id="yearReportChart" role="img" aria-label="Yearly report chart showing monthly sales, blast cost, net profit, cash received from January to December"></canvas></div>
 <div id="yearMonthButtons" class="year-month-buttons" aria-label="Choose report month">
 <button type="button" data-month="0" aria-label="Show Jan details">Jan</button>
 <button type="button" data-month="1" aria-label="Show Feb details">Feb</button>
@@ -586,6 +588,11 @@ $('socialMedia').addEventListener('change',()=>updateSocialAccounts());
 const today=new Date();const localDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
 $('reportYear').value=localDate.slice(0,4);
 $('reportYear').addEventListener('change',()=>{const box=$('yearMonthDetail');box.hidden=true;document.querySelectorAll('#yearMonthButtons button').forEach(b=>b.classList.remove('active'));renderReports();});
+$('yearChartSwitch').addEventListener('click',e=>{
+ const button=e.target.closest('button[data-chart-mode]');if(!button)return;
+ document.querySelectorAll('#yearChartSwitch button').forEach(b=>b.classList.toggle('active',b===button));
+ renderReports();
+});
 $('yearMonthButtons').addEventListener('click',e=>{
  const button=e.target.closest('button[data-month]');if(!button)return;
  const index=Number(button.dataset.month);const year=String($('reportYear').value||new Date().getFullYear());
@@ -662,11 +669,12 @@ function renderReports(){
   {type:'bar',label:'Blast Cost',data:values.cost.map(v=>-v),backgroundColor:'#ffbd59',borderColor:'#ffbd59',borderWidth:1,borderRadius:4,stack:'financial',order:3},
   {type:'line',label:'Net Profit',data:values.profit,borderColor:'#64d9a5',backgroundColor:'#64d9a5',tension:.3,borderWidth:2.5,pointRadius:3,pointHoverRadius:5,fill:false,order:1},
   {type:'line',label:'Cash Received',data:values.cash,borderColor:'#72b7ff',backgroundColor:'#72b7ff',tension:.3,borderWidth:2.5,pointRadius:3,pointHoverRadius:5,fill:false,order:0},
-  {type:'bar',label:'Task Count',data:values.taskCount,yAxisID:'yTasks',backgroundColor:'#d7a6ff',borderColor:'#d7a6ff',borderWidth:1,borderRadius:3,stack:'task-count',barPercentage:.72,categoryPercentage:.78,order:2}
  ]};
- const options={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:true},plugins:{tooltip:{enabled:false},legend:{position:'bottom',labels:{color:'#f4d8e9',usePointStyle:true,boxWidth:7,padding:13,font:{size:10}}}},scales:{x:{stacked:true,title:{display:true,text:'MONTH',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd'},grid:{color:'rgba(255,255,255,.07)'}},y:{stacked:true,beginAtZero:true,title:{display:true,text:'AMOUNT (RM)',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd',callback:value=>(value<0?'-':'')+'RM'+Math.abs(Number(value)).toLocaleString('en-MY')},grid:{color:'rgba(255,255,255,.09)'}},yTasks:{position:'right',beginAtZero:true,title:{display:true,text:'TASKS',color:'#d7a6ff',font:{size:10,weight:'bold'}},ticks:{color:'#d7a6ff',precision:0,stepSize:1},grid:{drawOnChartArea:false}}}};
- if(yearReportChart){yearReportChart.data=data;yearReportChart.options=options;yearReportChart.update();}
- else{yearReportChart=new Chart(canvas,{type:'bar',data,options});}
+ const mode=document.querySelector('#yearChartSwitch button.active')?.dataset.chartMode||'report';
+ const chartData=mode==='tasks'?{labels:months,datasets:[{type:'bar',label:'Task Count',data:values.taskCount,backgroundColor:'#d7a6ff',borderColor:'#d7a6ff',borderWidth:1,borderRadius:4,barPercentage:.72,categoryPercentage:.78}]}:data;
+ const options={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:true},plugins:{tooltip:{enabled:false},legend:{position:'bottom',labels:{color:'#f4d8e9',usePointStyle:true,boxWidth:7,padding:13,font:{size:10}}}},scales:{x:{stacked:mode==='report',title:{display:true,text:'MONTH',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd'},grid:{color:'rgba(255,255,255,.07)'}},y:mode==='tasks'?{beginAtZero:true,title:{display:true,text:'NUMBER OF TASKS',color:'#d7a6ff',font:{size:10,weight:'bold'}},ticks:{color:'#d7a6ff',precision:0,stepSize:1},grid:{color:'rgba(255,255,255,.09)'}}:{stacked:true,beginAtZero:true,title:{display:true,text:'AMOUNT (RM)',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd',callback:value=>(value<0?'-':'')+'RM'+Math.abs(Number(value)).toLocaleString('en-MY')},grid:{color:'rgba(255,255,255,.09)'}}}};
+ if(yearReportChart){yearReportChart.data=chartData;yearReportChart.options=options;yearReportChart.update();}
+ else{yearReportChart=new Chart(canvas,{type:'bar',data:chartData,options});}
 }
 function render(){
 $('totalTasks').textContent=tasks.length;
