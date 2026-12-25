@@ -568,10 +568,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
   <div class="task-detail-head"><h2 id="detailTitle">Task details</h2><button type="button" class="detail-close" data-close-detail aria-label="Close">×</button></div>
   <div id="taskDetailContent" class="task-detail-content"></div>
   <div class="task-detail-actions">
-   <button type="button" class="action" id="detailPaymentBtn">Mark paid</button>
-   <button type="button" class="action" id="detailStatusBtn">Reopen</button>
    <button type="button" class="action" id="detailEditBtn">Edit</button>
-   <button type="button" class="action delete icon-delete" id="detailDeleteBtn" aria-label="Delete task" title="Delete task"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-11 0 1 15h12l1-15M10 11v6m4-6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
  </section>
 </div>
@@ -730,7 +727,15 @@ const top=document.createElement('div');top.className='tasktop';
 const left=document.createElement('div');const name=document.createElement('div');name.className='taskname';name.textContent=t.task;const date=document.createElement('div');date.className='taskdate';date.textContent=new Date(t.date+'T00:00:00').toLocaleDateString('en-MY',{day:'numeric',month:'short',year:'numeric'})+' · PIC: '+(t.pic||'—');left.append(name,date);
 const amt=document.createElement('div');amt.className='amount';amt.textContent=money(t.amount);top.append(left,amt);card.append(top);
 const meta=document.createElement('div');meta.className='meta';const p=document.createElement('span');p.className='pill '+(t.payment==='Done'?'done':'pending');p.textContent='Payment: '+t.payment;const s=document.createElement('span');s.className='pill '+(t.status==='Submit'?'done':'pending');s.textContent='Task: '+(t.status==='Submit'?'Submitted':'Pending');meta.append(p,s);if(t.payment_account){const pa=document.createElement('span');pa.className='pill';pa.textContent='Account: '+t.payment_account;meta.append(pa)}if(t.social_media){const platforms=readStoredList(t.social_media);let accountMap={};try{accountMap=JSON.parse(t.social_account||'{}')}catch(e){if(t.social_account&&platforms.length)accountMap[platforms[0]]=[t.social_account]}platforms.forEach(platform=>{const sm=document.createElement('span');sm.className='pill';const accounts=accountMap[platform]||[];sm.textContent=platform+(accounts.length?' · '+accounts.join(', '):'');meta.append(sm)})}card.append(meta);
-card.setAttribute('role','button');card.setAttribute('tabindex','0');card.setAttribute('aria-label','Open details for '+t.task);card.addEventListener('click',()=>openTaskDetails(t.id));card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openTaskDetails(t.id)}});$('taskList').append(card);
+const bottom=document.createElement('div');bottom.className='taskbottom';
+const quick=document.createElement('div');quick.className='actions';
+const togglePay=document.createElement('button');togglePay.className='action';togglePay.textContent=t.payment==='Done'?'Mark unpaid':'Mark paid';togglePay.onclick=async e=>{e.stopPropagation();if(t.payment==='Done'){t.payment='Pending';t.payment_date=null}else{t.payment='Done';t.payment_date=localDate}cache();render();try{await syncTask(t);setMessage('Synced · '+currentUser.email)}catch(err){setMessage('Could not sync: '+err.message)}};
+const toggleStatus=document.createElement('button');toggleStatus.className='action';toggleStatus.textContent=t.status==='Submit'?'Reopen':'Submit';toggleStatus.onclick=async e=>{e.stopPropagation();t.status=t.status==='Submit'?'Pending':'Submit';cache();render();try{await syncTask(t);setMessage('Synced · '+currentUser.email)}catch(err){setMessage('Could not sync: '+err.message)}};
+quick.append(togglePay,toggleStatus);
+const actions=document.createElement('div');actions.className='actions';
+const del=document.createElement('button');del.className='action delete icon-delete';del.type='button';del.setAttribute('aria-label','Delete task');del.title='Delete task';del.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-11 0 1 15h12l1-15M10 11v6m4-6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';del.onclick=async e=>{e.stopPropagation();if(confirm('Delete this task?')){tasks=tasks.filter(x=>String(x.id)!==String(t.id));cache();render();const {error}=await db.from('tasks').delete().eq('id',String(t.id)).eq('user_id',currentUser.id);if(error)setMessage('Could not sync delete: '+error.message);else setMessage('Synced · '+currentUser.email)}};
+actions.append(del);bottom.append(quick,actions);card.append(bottom);
+card.setAttribute('role','button');card.setAttribute('tabindex','0');card.setAttribute('aria-label',t.task);card.addEventListener('click',()=>openTaskDetails(t.id));card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openTaskDetails(t.id)}});$('taskList').append(card);
 });
 }
 let detailTaskId=null;
@@ -744,28 +749,11 @@ function openTaskDetails(id){
  addRow('PIC',t.pic);addRow('Amount',money(t.amount));addRow('Blast Cost',money(t.blast_cost));addRow('Payment',t.payment);addRow('Payment Account',t.payment_account);addRow('Payment Received Date',t.payment_date?new Date(t.payment_date+'T00:00:00').toLocaleDateString('en-MY',{day:'numeric',month:'long',year:'numeric'}):'—');addRow('Task Status',t.status==='Submit'?'Submitted':'Pending');
  const platforms=readStoredList(t.social_media);let accountMap={};try{accountMap=JSON.parse(t.social_account||'{}')}catch(e){if(t.social_account&&platforms.length)accountMap[platforms[0]]=[t.social_account]}
  addRow('Social Media',platforms.map(p=>p+(accountMap[p]?.length?' · '+accountMap[p].join(', '):'')).join(' | '));
- $('detailPaymentBtn').textContent=t.payment==='Done'?'Mark unpaid':'Mark paid';
- $('detailStatusBtn').textContent=t.status==='Submit'?'Reopen':'Submit';
  $('taskDetailModal').hidden=false;
 }
-async function updateDetailTask(kind){
- const t=tasks.find(x=>String(x.id)===detailTaskId);if(!t)return;
- if(kind==='payment'){if(t.payment==='Done'){t.payment='Pending';t.payment_date=null}else{t.payment='Done';t.payment_date=localDate}}
- if(kind==='status')t.status=t.status==='Submit'?'Pending':'Submit';
- cache();render();openTaskDetails(t.id);
- try{await syncTask(t);setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Could not sync: '+e.message)}
-}
 document.querySelectorAll('[data-close-detail]').forEach(el=>el.addEventListener('click',closeTaskDetails));
-$('detailPaymentBtn').addEventListener('click',()=>updateDetailTask('payment'));
-$('detailStatusBtn').addEventListener('click',()=>updateDetailTask('status'));
 $('detailEditBtn').addEventListener('click',()=>{const id=detailTaskId;closeTaskDetails();startEdit(id)});
-$('detailDeleteBtn').addEventListener('click',async()=>{
- const id=detailTaskId;if(!id)return;
- if(!confirm('Delete this task?'))return;
- tasks=tasks.filter(x=>String(x.id)!==id);cache();closeTaskDetails();render();
- const {error}=await db.from('tasks').delete().eq('id',id).eq('user_id',currentUser.id);
- if(error)setMessage('Could not sync delete: '+error.message);else setMessage('Synced · '+currentUser.email);
-});
+
 function resetForm(){editing=null;$('taskForm').reset();updateSocialAccounts();$('date').value=localDate;$('paymentDate').value='';$('formTitle').textContent='＋ Add new task';$('saveBtn').textContent='Add task';$('cancelBtn').style.display='none'}
 function startEdit(id){const t=tasks.find(x=>x.id===id);if(!t)return;editing=id;const savedPlatforms=readStoredList(t.social_media);document.querySelectorAll('#platformChoices input').forEach(input=>input.checked=savedPlatforms.includes(input.value));let savedAccounts={};try{savedAccounts=JSON.parse(t.social_account||'{}')}catch(e){if(savedPlatforms.length&&t.social_account)savedAccounts[savedPlatforms[0]]=[t.social_account]}if(!savedPlatforms.length&&t.social_account){savedAccounts={};}updateSocialAccounts(savedAccounts);$('date').value=t.date;$('task').value=t.task;$('pic').value=t.pic;$('amount').value=t.amount;$('blastCost').value=Number(t.blast_cost)||'';$('paymentDate').value=t.payment_date||'';$('paymentAccount').value=t.payment_account||'';$('payment').value=t.payment;$('status').value=t.status;$('formTitle').textContent='✎ Edit task';$('saveBtn').textContent='Save changes';$('cancelBtn').style.display='block';window.scrollTo({top:0,behavior:'smooth'})}
 $('taskForm').addEventListener('submit',async e=>{
