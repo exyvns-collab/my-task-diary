@@ -523,7 +523,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <details class="panel collapsible-panel" id="yearlyReports">
 <summary class="panel-dropdown-title"><span>📅 Yearly Report</span><span class="dropdown-chevron" aria-hidden="true"></span></summary>
 <div class="field full yearly-year-field"><label for="reportYear">REPORT YEAR</label><input id="reportYear" type="number" min="2000" max="2100" step="1"></div>
-<div class="year-chart-wrap"><canvas id="yearReportChart" role="img" aria-label="Yearly report chart showing monthly sales, blast cost, net profit and cash received from January to December"></canvas></div>
+<div class="year-chart-wrap"><canvas id="yearReportChart" role="img" aria-label="Yearly report chart showing monthly sales, blast cost, net profit, cash received and task count from January to December"></canvas></div>
 <div id="yearMonthButtons" class="year-month-buttons" aria-label="Choose report month">
 <button type="button" data-month="0" aria-label="Show Jan details">Jan</button>
 <button type="button" data-month="1" aria-label="Show Feb details">Feb</button>
@@ -545,7 +545,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <div><span>Yearly Net Profit</span><strong id="yearProfitTotal">RM0.00</strong></div>
 <div><span>Yearly Cash Received</span><strong id="yearCashTotal">RM0.00</strong></div>
 </div>
-<p class="report-note">X-axis: Jan–Dec. Y-axis: RM. Sales is shown as a positive bar and Blast Cost as a bar below zero; Net Profit and Cash Received are lines in the same chart. Tap Jan–Dec below the chart to view that month’s details. No popup appears unless you select a month. Tap a legend item to show or hide a metric.</p>
+<p class="report-note">X-axis: Jan–Dec. Left Y-axis: RM. Right Y-axis: number of tasks. Sales and Blast Cost are bars; Net Profit, Cash Received and Task Count are lines. Tap a month below the chart to view its details.</p>
 </details>
 </section>
 </main>
@@ -662,7 +662,7 @@ function renderReports(){
   {type:'bar',label:'Blast Cost',data:values.cost.map(v=>-v),backgroundColor:'#ffbd59',borderColor:'#ffbd59',borderWidth:1,borderRadius:4,stack:'financial',order:3},
   {type:'line',label:'Net Profit',data:values.profit,borderColor:'#64d9a5',backgroundColor:'#64d9a5',tension:.3,borderWidth:2.5,pointRadius:3,pointHoverRadius:5,fill:false,order:1},
   {type:'line',label:'Cash Received',data:values.cash,borderColor:'#72b7ff',backgroundColor:'#72b7ff',tension:.3,borderWidth:2.5,pointRadius:3,pointHoverRadius:5,fill:false,order:0},
-  {type:'line',label:'Task Count',data:values.taskCount,yAxisID:'yTasks',borderColor:'#d7a6ff',backgroundColor:'#d7a6ff',tension:.25,borderWidth:2,pointRadius:3,pointHoverRadius:5,fill:false,order:0}
+  {type:'line',label:'Task Count (count)',data:values.taskCount,yAxisID:'yTasks',borderColor:'#d7a6ff',backgroundColor:'#d7a6ff',tension:.25,borderWidth:3,pointRadius:4,pointHoverRadius:6,fill:false,order:0}
  ]};
  const options={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:true},plugins:{tooltip:{enabled:false},legend:{position:'bottom',labels:{color:'#f4d8e9',usePointStyle:true,boxWidth:7,padding:13,font:{size:10}}}},scales:{x:{stacked:true,title:{display:true,text:'MONTH',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd'},grid:{color:'rgba(255,255,255,.07)'}},y:{stacked:true,beginAtZero:true,title:{display:true,text:'AMOUNT (RM)',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd',callback:value=>(value<0?'-':'')+'RM'+Math.abs(Number(value)).toLocaleString('en-MY')},grid:{color:'rgba(255,255,255,.09)'}},yTasks:{position:'right',beginAtZero:true,title:{display:true,text:'TASKS',color:'#d7a6ff',font:{size:10,weight:'bold'}},ticks:{color:'#d7a6ff',precision:0,stepSize:1},grid:{drawOnChartArea:false}}}};
  if(yearReportChart){yearReportChart.data=data;yearReportChart.options=options;yearReportChart.update();}
