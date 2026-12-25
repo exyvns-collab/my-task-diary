@@ -523,7 +523,20 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <summary class="panel-dropdown-title"><span>📅 Yearly Report</span><span class="dropdown-chevron" aria-hidden="true"></span></summary>
 <div class="field full yearly-year-field"><label for="reportYear">REPORT YEAR</label><input id="reportYear" type="number" min="2000" max="2100" step="1"></div>
 <div class="year-chart-wrap"><canvas id="yearReportChart" role="img" aria-label="Yearly report chart showing monthly sales, blast cost, net profit and cash received from January to December"></canvas></div>
-<div id="yearMonthButtons" class="year-month-buttons" aria-label="Choose report month"></div>
+<div id="yearMonthButtons" class="year-month-buttons" aria-label="Choose report month">
+<button type="button" data-month="0" aria-label="Show Jan details">Jan</button>
+<button type="button" data-month="1" aria-label="Show Feb details">Feb</button>
+<button type="button" data-month="2" aria-label="Show Mar details">Mar</button>
+<button type="button" data-month="3" aria-label="Show Apr details">Apr</button>
+<button type="button" data-month="4" aria-label="Show May details">May</button>
+<button type="button" data-month="5" aria-label="Show Jun details">Jun</button>
+<button type="button" data-month="6" aria-label="Show Jul details">Jul</button>
+<button type="button" data-month="7" aria-label="Show Aug details">Aug</button>
+<button type="button" data-month="8" aria-label="Show Sep details">Sep</button>
+<button type="button" data-month="9" aria-label="Show Oct details">Oct</button>
+<button type="button" data-month="10" aria-label="Show Nov details">Nov</button>
+<button type="button" data-month="11" aria-label="Show Dec details">Dec</button>
+</div>
 <div id="yearMonthDetail" class="year-month-detail" hidden aria-live="polite"></div>
 <div class="year-total-grid">
 <div><span>Yearly Sales</span><strong id="yearSalesTotal">RM0.00</strong></div>
@@ -571,7 +584,20 @@ function updateSocialAccounts(selected=''){
 $('socialMedia').addEventListener('change',()=>updateSocialAccounts());
 const today=new Date();const localDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
 $('reportYear').value=localDate.slice(0,4);
-$('reportYear').addEventListener('change',renderReports);
+$('reportYear').addEventListener('change',()=>{const box=$('yearMonthDetail');box.hidden=true;document.querySelectorAll('#yearMonthButtons button').forEach(b=>b.classList.remove('active'));renderReports();});
+$('yearMonthButtons').addEventListener('click',e=>{
+ const button=e.target.closest('button[data-month]');if(!button)return;
+ const index=Number(button.dataset.month);const year=String($('reportYear').value||new Date().getFullYear());
+ const key=year+'-'+String(index+1).padStart(2,'0');
+ const monthTasks=tasks.filter(t=>String(t.date||'').slice(0,7)===key);
+ const sales=monthTasks.reduce((sum,t)=>sum+(Number(t.amount)||0),0);
+ const cost=monthTasks.reduce((sum,t)=>sum+(Number(t.blast_cost)||0),0);
+ const cash=tasks.filter(t=>t.payment==='Done'&&String(t.payment_date||'').slice(0,7)===key).reduce((sum,t)=>sum+(Number(t.amount)||0),0);
+ document.querySelectorAll('#yearMonthButtons button').forEach(b=>b.classList.toggle('active',b===button));
+ const label=button.textContent;
+ const box=$('yearMonthDetail');box.hidden=false;
+ box.innerHTML='<strong>'+label+' '+year+'</strong><br>Sales: '+money(sales)+'<br>Blast Cost: '+money(cost)+'<br>Net Profit: '+money(sales-cost)+'<br>Cash Received: '+money(cash);
+});
 $('today').textContent=today.toLocaleDateString('en-MY',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 $('date').value=localDate;
 try{tasks=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(tasks))tasks=[]}catch(e){tasks=[]}
@@ -628,20 +654,6 @@ function renderReports(){
  $('yearCostTotal').textContent=money(totals.cost);
  $('yearProfitTotal').textContent=money(totals.profit);
  $('yearCashTotal').textContent=money(totals.cash);
- const monthButtons=$('yearMonthButtons');
- if(monthButtons){
-  monthButtons.innerHTML='';
-  months.forEach((label,index)=>{
-   const button=document.createElement('button');
-   button.type='button';button.textContent=label;button.setAttribute('aria-label','Show '+label+' '+year+' details');
-   button.addEventListener('click',()=>{
-    monthButtons.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b===button));
-    const box=$('yearMonthDetail');box.hidden=false;
-    box.innerHTML='<strong>'+label+' '+year+'</strong><br>Sales: '+money(values.sales[index])+'<br>Blast Cost: '+money(values.cost[index])+'<br>Net Profit: '+money(values.profit[index])+'<br>Cash Received: '+money(values.cash[index]);
-   });
-   monthButtons.append(button);
-  });
- }
  const canvas=$('yearReportChart');
  if(!canvas||!window.Chart)return;
  const data={labels:months,datasets:[
