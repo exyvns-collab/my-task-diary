@@ -408,7 +408,7 @@ button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transpar
 body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .page{display:none}
 .page.active{display:block}
-.bottom-nav{display:none;position:fixed;z-index:1000;left:0;right:0;bottom:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:rgba(23,21,25,.97);border-top:1px solid #3b2635;box-shadow:0 -8px 24px rgba(0,0,0,.38);backdrop-filter:blur(14px);justify-content:center;gap:12px}
+.bottom-nav{display:flex;position:fixed;z-index:1000;left:0;right:0;bottom:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:rgba(23,21,25,.97);border-top:1px solid #3b2635;box-shadow:0 -8px 24px rgba(0,0,0,.38);backdrop-filter:blur(14px);justify-content:center;gap:12px}
 body.signed-in .bottom-nav{display:flex}
 .nav-item{flex:1;max-width:220px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:#8f8794;font-size:10px;font-weight:800;letter-spacing:1px;border-radius:12px}
 .nav-icon{font-size:22px;line-height:1.1}
@@ -421,7 +421,8 @@ body.signed-in .bottom-nav{display:flex}
 .accordion-hint{font-size:10px;font-weight:500;color:#bdaeba;margin-left:auto}
 .report-accordion>.report-box,.report-accordion>.report-grid{margin:0 0 13px}
 .report-accordion .report-box{background:#171017}
-body:not(.signed-in) #taskPage,body:not(.signed-in) #reportPage,body:not(.signed-in) #bottomNav{display:none!important}
+body:not(.signed-in) #taskPage,body:not(.signed-in) #reportPage{display:none!important}
+body:not(.signed-in) #bottomNav{display:none!important}
 @media(max-width:480px){.bottom-nav{gap:8px;padding-left:12px;padding-right:12px}.nav-item{min-height:54px}}
 
 </style>
@@ -540,6 +541,7 @@ const cache=()=>localStorage.setItem(KEY,JSON.stringify(tasks));
 function setMessage(msg){$('syncMessage').textContent=msg}
 function showApp(signedIn){
 document.body.classList.toggle('signed-in',signedIn);
+$('bottomNav').style.display=signedIn?'flex':'none';
 $('authPanel').style.display=signedIn?'none':'block';
 $('accountBar').style.display=signedIn?'flex':'none';
 }
