@@ -721,7 +721,7 @@ const shown=tasks.filter(t=>filter==='All'||(filter==='Pending'&&t.status==='Pen
 $('taskCount').textContent=shown.length+' task'+(shown.length===1?'':'s');
 $('taskList').innerHTML='';
 if(!shown.length){$('taskList').innerHTML='<div class="empty"><b>Nothing here yet 🌷</b>Add your first task using the form above.</div>';return}
-shown.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created).forEach(t=>{
+shown.slice().sort((a,b)=>filter==='Payment done'?((String(b.payment_date||'').localeCompare(String(a.payment_date||'')))||(b.date||'').localeCompare(a.date||'')||(Number(b.created)||0)-(Number(a.created)||0)):(b.date||'').localeCompare(a.date||'')||(Number(b.created)||0)-(Number(a.created)||0)).forEach(t=>{
 const card=document.createElement('article');card.className='task';
 const top=document.createElement('div');top.className='tasktop';
 const left=document.createElement('div');const name=document.createElement('div');name.className='taskname';name.textContent=t.task;const date=document.createElement('div');date.className='taskdate';date.textContent=new Date(t.date+'T00:00:00').toLocaleDateString('en-MY',{day:'numeric',month:'short',year:'numeric'})+' · PIC: '+(t.pic||'—');left.append(name,date);
