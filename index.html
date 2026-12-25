@@ -596,7 +596,7 @@ $('yearMonthButtons').addEventListener('click',e=>{
  document.querySelectorAll('#yearMonthButtons button').forEach(b=>b.classList.toggle('active',b===button));
  const label=button.textContent;
  const box=$('yearMonthDetail');box.hidden=false;
- box.innerHTML='<strong>'+label+' '+year+'</strong><br>Sales: '+money(sales)+'<br>Blast Cost: '+money(cost)+'<br>Net Profit: '+money(sales-cost)+'<br>Cash Received: '+money(cash);
+ box.innerHTML='<strong>'+label+' '+year+'</strong><br>Total Tasks: '+monthTasks.length+'<br>Sales: '+money(sales)+'<br>Blast Cost: '+money(cost)+'<br>Net Profit: '+money(sales-cost)+'<br>Cash Received: '+money(cash);
 });
 $('today').textContent=today.toLocaleDateString('en-MY',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 $('date').value=localDate;
