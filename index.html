@@ -583,8 +583,10 @@ function updateSocialAccounts(selected=''){
 }
 $('socialMedia').addEventListener('change',()=>updateSocialAccounts());
 const today=new Date();const localDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
-$('reportMonth').value=localDate.slice(0,7);\n$('reportYear').value=localDate.slice(0,4);
-$('reportMonth').addEventListener('change',renderReports);\n$('reportYear').addEventListener('change',renderReports);
+$('reportMonth').value=localDate.slice(0,7);
+$('reportYear').value=localDate.slice(0,4);
+$('reportMonth').addEventListener('change',renderReports);
+$('reportYear').addEventListener('change',renderReports);
 $('today').textContent=today.toLocaleDateString('en-MY',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 $('date').value=localDate;
 try{tasks=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(tasks))tasks=[]}catch(e){tasks=[]}
