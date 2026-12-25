@@ -468,6 +468,12 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <button class="secondary" id="cancelBtn" type="button" style="display:none;width:100%;margin-top:8px">Cancel edit</button>
 </form>
 </section>
+
+<div class="sectionhead"><h2>My tasks</h2><span class="count" id="taskCount">0 tasks</span></div>
+<div class="filters" id="filters">
+<button class="filter active" data-filter="All">All</button><button class="filter" data-filter="Pending">Pending</button><button class="filter" data-filter="Submit">Submitted</button><button class="filter" data-filter="Payment pending">Payment pending</button><button class="filter" data-filter="Payment done">Paid</button>
+</div>
+<div id="taskList"></div>
 </section>
 <section class="page" id="reportPage">
 <section class="panel" id="reports">
@@ -489,12 +495,6 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <div class="report-box"><span>Cash received</span><strong id="reportCash">RM0.00</strong></div>
 </details>
 <p class="report-note">Sales &amp; profit follow the task date. Cash received follows the payment received date. Old completed payments can be dated manually by editing the task. Blast cost left blank is counted as RM0.00.</p>
-</section>
-<div class="sectionhead"><h2>My tasks</h2><span class="count" id="taskCount">0 tasks</span></div>
-<div class="filters" id="filters">
-<button class="filter active" data-filter="All">All</button><button class="filter" data-filter="Pending">Pending</button><button class="filter" data-filter="Submit">Submitted</button><button class="filter" data-filter="Payment pending">Payment pending</button><button class="filter" data-filter="Payment done">Paid</button>
-</div>
-<div id="taskList"></div>
 </section>
 </main>
 <nav class="bottom-nav" id="bottomNav" aria-label="Main navigation">
