@@ -641,14 +641,14 @@ let yearReportChart=null;
 function renderReports(){
  const year=String($('reportYear').value||new Date().getFullYear());
  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
- const values={sales:[],cost:[],profit:[],cash:[]};
+ const values={sales:[],cost:[],profit:[],cash:[],taskCount:[]};
  for(let i=0;i<12;i++){
   const key=year+'-'+String(i+1).padStart(2,'0');
   const monthRows=tasks.filter(t=>String(t.date||'').slice(0,7)===key);
   const mSales=monthRows.reduce((s,t)=>s+(Number(t.amount)||0),0);
   const mCost=monthRows.reduce((s,t)=>s+(Number(t.blast_cost)||0),0);
   const mCash=tasks.filter(t=>t.payment==='Done'&&String(t.payment_date||'').slice(0,7)===key).reduce((s,t)=>s+(Number(t.amount)||0),0);
-  values.sales.push(mSales);values.cost.push(mCost);values.profit.push(mSales-mCost);values.cash.push(mCash);
+  values.sales.push(mSales);values.cost.push(mCost);values.profit.push(mSales-mCost);values.cash.push(mCash);values.taskCount.push(monthRows.length);
  }
  const totals={sales:values.sales.reduce((a,b)=>a+b,0),cost:values.cost.reduce((a,b)=>a+b,0),profit:values.profit.reduce((a,b)=>a+b,0),cash:values.cash.reduce((a,b)=>a+b,0)};
  $('yearSalesTotal').textContent=money(totals.sales);
@@ -661,9 +661,10 @@ function renderReports(){
   {type:'bar',label:'Sales',data:values.sales,backgroundColor:'#f23db6',borderColor:'#f23db6',borderWidth:1,borderRadius:4,stack:'financial',order:3},
   {type:'bar',label:'Blast Cost',data:values.cost.map(v=>-v),backgroundColor:'#ffbd59',borderColor:'#ffbd59',borderWidth:1,borderRadius:4,stack:'financial',order:3},
   {type:'line',label:'Net Profit',data:values.profit,borderColor:'#64d9a5',backgroundColor:'#64d9a5',tension:.3,borderWidth:2.5,pointRadius:3,pointHoverRadius:5,fill:false,order:1},
-  {type:'line',label:'Cash Received',data:values.cash,borderColor:'#72b7ff',backgroundColor:'#72b7ff',tension:.3,borderWidth:2.5,pointRadius:3,pointHoverRadius:5,fill:false,order:0}
+  {type:'line',label:'Cash Received',data:values.cash,borderColor:'#72b7ff',backgroundColor:'#72b7ff',tension:.3,borderWidth:2.5,pointRadius:3,pointHoverRadius:5,fill:false,order:0},
+  {type:'line',label:'Task Count',data:values.taskCount,yAxisID:'yTasks',borderColor:'#d7a6ff',backgroundColor:'#d7a6ff',tension:.25,borderWidth:2,pointRadius:3,pointHoverRadius:5,fill:false,order:0}
  ]};
- const options={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:true},plugins:{tooltip:{enabled:false},legend:{position:'bottom',labels:{color:'#f4d8e9',usePointStyle:true,boxWidth:7,padding:13,font:{size:10}}}},scales:{x:{stacked:true,title:{display:true,text:'MONTH',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd'},grid:{color:'rgba(255,255,255,.07)'}},y:{stacked:true,beginAtZero:true,title:{display:true,text:'AMOUNT (RM)',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd',callback:value=>(value<0?'-':'')+'RM'+Math.abs(Number(value)).toLocaleString('en-MY')},grid:{color:'rgba(255,255,255,.09)'}}}};
+ const options={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:true},plugins:{tooltip:{enabled:false},legend:{position:'bottom',labels:{color:'#f4d8e9',usePointStyle:true,boxWidth:7,padding:13,font:{size:10}}}},scales:{x:{stacked:true,title:{display:true,text:'MONTH',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd'},grid:{color:'rgba(255,255,255,.07)'}},y:{stacked:true,beginAtZero:true,title:{display:true,text:'AMOUNT (RM)',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd',callback:value=>(value<0?'-':'')+'RM'+Math.abs(Number(value)).toLocaleString('en-MY')},grid:{color:'rgba(255,255,255,.09)'}},yTasks:{position:'right',beginAtZero:true,title:{display:true,text:'TASKS',color:'#d7a6ff',font:{size:10,weight:'bold'}},ticks:{color:'#d7a6ff',precision:0,stepSize:1},grid:{drawOnChartArea:false}}}};
  if(yearReportChart){yearReportChart.data=data;yearReportChart.options=options;yearReportChart.update();}
  else{yearReportChart=new Chart(canvas,{type:'bar',data,options});}
 }
