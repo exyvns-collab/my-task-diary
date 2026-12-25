@@ -578,6 +578,7 @@ document.querySelectorAll('.nav-item[data-page]').forEach(button=>{
   document.querySelectorAll('.page').forEach(page=>page.classList.toggle('active',page.id===target));
   document.querySelectorAll('.nav-item').forEach(item=>item.classList.toggle('active',item===button));
   window.scrollTo({top:0,behavior:'smooth'});
+  if(target==='reportPage'&&yearReportChart)setTimeout(()=>yearReportChart.resize(),100);
  });
 });
 
