@@ -439,6 +439,17 @@ body:not(.signed-in) #bottomNav{display:none!important}
 #reportMonth{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:50px;min-height:50px;margin:0;padding:0 12px;border:1px solid #503746;border-radius:12px;background:#0e0c0e;color:var(--ink);font-family:inherit;font-size:14px;line-height:normal;appearance:none;-webkit-appearance:none;color-scheme:dark}
 #reportMonth::-webkit-calendar-picker-indicator{margin:0;opacity:.8}
 
+
+.report-compare-head,.compare-row{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
+.report-compare-head{padding:0 13px 8px;color:#ffb8e9;font-size:9px;font-weight:850;letter-spacing:.7px;text-align:right}
+.report-compare-head span:first-child{text-align:left}
+.report-accordion .compare-row{padding:12px 0;border-top:1px solid #4b2b40}
+.report-accordion .compare-row:first-of-type{border-top:0}
+.compare-row span{font-size:11px;line-height:1.35;color:#d8b9ce}
+.compare-row strong{font-size:12px;color:#ff55c7;text-align:right;overflow-wrap:anywhere;min-width:0}
+#reports>.field{margin-bottom:14px!important}
+@media(max-width:390px){.report-compare-head,.compare-row{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:5px}.compare-row span{font-size:10px}.compare-row strong{font-size:11px}.report-compare-head{font-size:8px}}
+
 </style>
 <style>
 .auth-panel{background:#171317;border:1px solid #a51b75;border-radius:18px;padding:18px;margin:0 0 18px;box-shadow:var(--shadow)}
@@ -494,20 +505,19 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <details class="panel collapsible-panel" id="reports">
 <summary class="panel-dropdown-title"><span>📊 Monthly reports</span><span class="dropdown-chevron" aria-hidden="true"></span></summary>
 <div class="field full" style="margin-bottom:16px"><label for="reportMonth">REPORT MONTH</label><input id="reportMonth" type="month"></div>
+<div class="report-compare-head"><span>REPORT ITEM</span><span>MONTHLY</span><span>YEARLY</span></div>
 <details class="report-accordion" open>
 <summary><span>💰 Sales Report</span></summary>
-<div class="report-box"><span>Total sales</span><strong id="reportSales">RM0.00</strong></div>
+<div class="compare-row"><span>Total sales</span><strong id="reportSales">RM0.00</strong><strong id="yearSales">RM0.00</strong></div>
 </details>
 <details class="report-accordion">
 <summary><span>📈 P&amp;L Report</span></summary>
-<div class="report-grid">
-<div class="report-box"><span>Blast posting cost</span><strong id="reportCost">RM0.00</strong></div>
-<div class="report-box"><span>Net profit (Sales − Blast Cost)</span><strong id="reportProfit">RM0.00</strong></div>
-</div>
+<div class="compare-row"><span>Blast posting cost</span><strong id="reportCost">RM0.00</strong><strong id="yearCost">RM0.00</strong></div>
+<div class="compare-row"><span>Net profit</span><strong id="reportProfit">RM0.00</strong><strong id="yearProfit">RM0.00</strong></div>
 </details>
 <details class="report-accordion">
 <summary><span>💳 Cash Flow Report</span></summary>
-<div class="report-box"><span>Cash received</span><strong id="reportCash">RM0.00</strong></div>
+<div class="compare-row"><span>Cash received</span><strong id="reportCash">RM0.00</strong><strong id="yearCash">RM0.00</strong></div>
 </details>
 <p class="report-note">Sales &amp; profit follow the task date. Cash received follows the payment received date. Old completed payments can be dated manually by editing the task. Blast cost left blank is counted as RM0.00.</p>
 </details>
@@ -588,12 +598,19 @@ try{const {data,error}=await db.from('tasks').select('*').eq('user_id',currentUs
 }
 function renderReports(){
  const month=$('reportMonth').value;
+ const year=month?month.slice(0,4):String(new Date().getFullYear());
  const inMonth=d=>!!d&&String(d).slice(0,7)===month;
+ const inYear=d=>!!d&&String(d).slice(0,4)===year;
  const monthTasks=tasks.filter(t=>inMonth(t.date));
+ const yearTasks=tasks.filter(t=>inYear(t.date));
  const sales=monthTasks.reduce((s,t)=>s+(Number(t.amount)||0),0);
  const cost=monthTasks.reduce((s,t)=>s+(Number(t.blast_cost)||0),0);
  const cash=tasks.filter(t=>t.payment==='Done'&&inMonth(t.payment_date)).reduce((s,t)=>s+(Number(t.amount)||0),0);
+ const yearSales=yearTasks.reduce((s,t)=>s+(Number(t.amount)||0),0);
+ const yearCost=yearTasks.reduce((s,t)=>s+(Number(t.blast_cost)||0),0);
+ const yearCash=tasks.filter(t=>t.payment==='Done'&&inYear(t.payment_date)).reduce((s,t)=>s+(Number(t.amount)||0),0);
  $('reportSales').textContent=money(sales);$('reportCost').textContent=money(cost);$('reportProfit').textContent=money(sales-cost);$('reportCash').textContent=money(cash);
+ $('yearSales').textContent=money(yearSales);$('yearCost').textContent=money(yearCost);$('yearProfit').textContent=money(yearSales-yearCost);$('yearCash').textContent=money(yearCash);
 }
 function render(){
 $('totalTasks').textContent=tasks.length;
