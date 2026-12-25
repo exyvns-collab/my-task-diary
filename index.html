@@ -50,6 +50,8 @@ button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transpar
 .pill.done{background:var(--green);color:var(--greenink)}
 .pill.pending{background:var(--amber);color:var(--amberink)}
 .taskbottom{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #63334f;margin-top:14px;padding-top:12px;flex-wrap:wrap}
+.task{cursor:pointer}.task:active{transform:scale(.995)}
+.task-detail-modal[hidden]{display:none}.task-detail-modal{position:fixed;inset:0;z-index:1200;display:flex;align-items:flex-end;justify-content:center;padding:16px 12px calc(16px + env(safe-area-inset-bottom))}.task-detail-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(3px)}.task-detail-sheet{position:relative;z-index:1;width:min(100%,560px);max-height:86dvh;overflow:auto;background:#1b111a;border:1px solid #8b1b69;border-radius:20px;padding:18px;box-shadow:0 18px 55px rgba(0,0,0,.5)}.task-detail-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.task-detail-head h2{margin:0;font-size:18px}.detail-close{width:34px;height:34px;border-radius:50%;background:#35152b;color:#ffd7ef;font-size:24px;line-height:1}.task-detail-content{display:grid;gap:10px;color:#f3d9e9;font-size:13px;line-height:1.5}.detail-row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:9px 0;border-bottom:1px solid #43263a}.detail-row span{color:#bdaeba}.detail-row strong{text-align:right;overflow-wrap:anywhere}.task-detail-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px}.task-detail-actions .action{font-size:12px;min-height:40px;padding:9px 13px}.task-detail-actions .icon-delete{width:42px;height:40px;padding:9px;display:grid;place-items:center;margin-left:auto}.icon-delete svg{width:21px;height:21px}
 .actions{display:flex;gap:6px;flex-wrap:wrap}
 .action{font-size:10px;font-weight:750;padding:8px 10px;border-radius:9px;background:#a90070;color:#fff;min-height:33px}
 .action:active{transform:scale(.97)}
@@ -560,6 +562,19 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 </details>
 </section>
 </main>
+<div id="taskDetailModal" class="task-detail-modal" hidden>
+ <div class="task-detail-backdrop" data-close-detail></div>
+ <section class="task-detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+  <div class="task-detail-head"><h2 id="detailTitle">Task details</h2><button type="button" class="detail-close" data-close-detail aria-label="Close">×</button></div>
+  <div id="taskDetailContent" class="task-detail-content"></div>
+  <div class="task-detail-actions">
+   <button type="button" class="action" id="detailPaymentBtn">Mark paid</button>
+   <button type="button" class="action" id="detailStatusBtn">Reopen</button>
+   <button type="button" class="action" id="detailEditBtn">Edit</button>
+   <button type="button" class="action delete icon-delete" id="detailDeleteBtn" aria-label="Delete task" title="Delete task"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-11 0 1 15h12l1-15M10 11v6m4-6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+ </section>
+</div>
 <nav class="bottom-nav" id="bottomNav" aria-label="Main navigation">
 <button type="button" class="nav-item active" data-page="taskPage"><span class="nav-icon">☷</span><span>TASK</span></button>
 <button type="button" class="nav-item" data-page="reportPage"><span class="nav-icon">▥</span><span>REPORT</span></button>
@@ -715,13 +730,42 @@ const top=document.createElement('div');top.className='tasktop';
 const left=document.createElement('div');const name=document.createElement('div');name.className='taskname';name.textContent=t.task;const date=document.createElement('div');date.className='taskdate';date.textContent=new Date(t.date+'T00:00:00').toLocaleDateString('en-MY',{day:'numeric',month:'short',year:'numeric'})+' · PIC: '+(t.pic||'—');left.append(name,date);
 const amt=document.createElement('div');amt.className='amount';amt.textContent=money(t.amount);top.append(left,amt);card.append(top);
 const meta=document.createElement('div');meta.className='meta';const p=document.createElement('span');p.className='pill '+(t.payment==='Done'?'done':'pending');p.textContent='Payment: '+t.payment;const s=document.createElement('span');s.className='pill '+(t.status==='Submit'?'done':'pending');s.textContent='Task: '+(t.status==='Submit'?'Submitted':'Pending');meta.append(p,s);if(t.payment_account){const pa=document.createElement('span');pa.className='pill';pa.textContent='Account: '+t.payment_account;meta.append(pa)}if(t.social_media){const platforms=readStoredList(t.social_media);let accountMap={};try{accountMap=JSON.parse(t.social_account||'{}')}catch(e){if(t.social_account&&platforms.length)accountMap[platforms[0]]=[t.social_account]}platforms.forEach(platform=>{const sm=document.createElement('span');sm.className='pill';const accounts=accountMap[platform]||[];sm.textContent=platform+(accounts.length?' · '+accounts.join(', '):'');meta.append(sm)})}card.append(meta);
-const bottom=document.createElement('div');bottom.className='taskbottom';const quick=document.createElement('div');quick.className='actions';
-const togglePay=document.createElement('button');togglePay.className='action';togglePay.textContent=t.payment==='Done'?'Mark unpaid':'Mark paid';togglePay.onclick=async()=>{if(t.payment==='Done'){t.payment='Pending';t.payment_date=null}else{t.payment='Done';t.payment_date=localDate}cache();render();try{await syncTask(t);setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Could not sync: '+e.message)}};
-const toggleStatus=document.createElement('button');toggleStatus.className='action';toggleStatus.textContent=t.status==='Submit'?'Reopen':'Submit';toggleStatus.onclick=async()=>{t.status=t.status==='Submit'?'Pending':'Submit';cache();render();try{await syncTask(t);setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Could not sync: '+e.message)}};
-quick.append(togglePay,toggleStatus);
-const actions=document.createElement('div');actions.className='actions';const edit=document.createElement('button');edit.className='action';edit.textContent='Edit';edit.onclick=()=>startEdit(t.id);const del=document.createElement('button');del.className='action delete';del.textContent='Delete';del.onclick=async()=>{if(confirm('Delete this task?')){tasks=tasks.filter(x=>x.id!==t.id);cache();render();const {error}=await db.from('tasks').delete().eq('id',String(t.id)).eq('user_id',currentUser.id);if(error)setMessage('Could not sync delete: '+error.message);else setMessage('Synced · '+currentUser.email)}};actions.append(edit,del);bottom.append(quick,actions);card.append(bottom);$('taskList').append(card);
+card.setAttribute('role','button');card.setAttribute('tabindex','0');card.setAttribute('aria-label','Open details for '+t.task);card.addEventListener('click',()=>openTaskDetails(t.id));card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openTaskDetails(t.id)}});$('taskList').append(card);
 });
 }
+let detailTaskId=null;
+function closeTaskDetails(){$('taskDetailModal').hidden=true;detailTaskId=null}
+function openTaskDetails(id){
+ const t=tasks.find(x=>String(x.id)===String(id));if(!t)return;detailTaskId=String(id);
+ $('detailTitle').textContent=t.task;
+ const content=$('taskDetailContent');content.innerHTML='';
+ const addRow=(label,value)=>{const row=document.createElement('div');row.className='detail-row';const l=document.createElement('span');l.textContent=label;const v=document.createElement('strong');v.textContent=value||'—';row.append(l,v);content.append(row)};
+ addRow('Date',new Date(t.date+'T00:00:00').toLocaleDateString('en-MY',{day:'numeric',month:'long',year:'numeric'}));
+ addRow('PIC',t.pic);addRow('Amount',money(t.amount));addRow('Blast Cost',money(t.blast_cost));addRow('Payment',t.payment);addRow('Payment Account',t.payment_account);addRow('Payment Received Date',t.payment_date?new Date(t.payment_date+'T00:00:00').toLocaleDateString('en-MY',{day:'numeric',month:'long',year:'numeric'}):'—');addRow('Task Status',t.status==='Submit'?'Submitted':'Pending');
+ const platforms=readStoredList(t.social_media);let accountMap={};try{accountMap=JSON.parse(t.social_account||'{}')}catch(e){if(t.social_account&&platforms.length)accountMap[platforms[0]]=[t.social_account]}
+ addRow('Social Media',platforms.map(p=>p+(accountMap[p]?.length?' · '+accountMap[p].join(', '):'')).join(' | '));
+ $('detailPaymentBtn').textContent=t.payment==='Done'?'Mark unpaid':'Mark paid';
+ $('detailStatusBtn').textContent=t.status==='Submit'?'Reopen':'Submit';
+ $('taskDetailModal').hidden=false;
+}
+async function updateDetailTask(kind){
+ const t=tasks.find(x=>String(x.id)===detailTaskId);if(!t)return;
+ if(kind==='payment'){if(t.payment==='Done'){t.payment='Pending';t.payment_date=null}else{t.payment='Done';t.payment_date=localDate}}
+ if(kind==='status')t.status=t.status==='Submit'?'Pending':'Submit';
+ cache();render();openTaskDetails(t.id);
+ try{await syncTask(t);setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Could not sync: '+e.message)}
+}
+document.querySelectorAll('[data-close-detail]').forEach(el=>el.addEventListener('click',closeTaskDetails));
+$('detailPaymentBtn').addEventListener('click',()=>updateDetailTask('payment'));
+$('detailStatusBtn').addEventListener('click',()=>updateDetailTask('status'));
+$('detailEditBtn').addEventListener('click',()=>{const id=detailTaskId;closeTaskDetails();startEdit(id)});
+$('detailDeleteBtn').addEventListener('click',async()=>{
+ const id=detailTaskId;if(!id)return;
+ if(!confirm('Delete this task?'))return;
+ tasks=tasks.filter(x=>String(x.id)!==id);cache();closeTaskDetails();render();
+ const {error}=await db.from('tasks').delete().eq('id',id).eq('user_id',currentUser.id);
+ if(error)setMessage('Could not sync delete: '+error.message);else setMessage('Synced · '+currentUser.email);
+});
 function resetForm(){editing=null;$('taskForm').reset();updateSocialAccounts();$('date').value=localDate;$('paymentDate').value='';$('formTitle').textContent='＋ Add new task';$('saveBtn').textContent='Add task';$('cancelBtn').style.display='none'}
 function startEdit(id){const t=tasks.find(x=>x.id===id);if(!t)return;editing=id;const savedPlatforms=readStoredList(t.social_media);document.querySelectorAll('#platformChoices input').forEach(input=>input.checked=savedPlatforms.includes(input.value));let savedAccounts={};try{savedAccounts=JSON.parse(t.social_account||'{}')}catch(e){if(savedPlatforms.length&&t.social_account)savedAccounts[savedPlatforms[0]]=[t.social_account]}if(!savedPlatforms.length&&t.social_account){savedAccounts={};}updateSocialAccounts(savedAccounts);$('date').value=t.date;$('task').value=t.task;$('pic').value=t.pic;$('amount').value=t.amount;$('blastCost').value=Number(t.blast_cost)||'';$('paymentDate').value=t.payment_date||'';$('paymentAccount').value=t.payment_account||'';$('payment').value=t.payment;$('status').value=t.status;$('formTitle').textContent='✎ Edit task';$('saveBtn').textContent='Save changes';$('cancelBtn').style.display='block';window.scrollTo({top:0,behavior:'smooth'})}
 $('taskForm').addEventListener('submit',async e=>{
