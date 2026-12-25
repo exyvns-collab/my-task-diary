@@ -553,7 +553,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <div><span>Yearly Net Profit</span><strong id="yearProfitTotal">RM0.00</strong></div>
 <div><span>Yearly Cash Received</span><strong id="yearCashTotal">RM0.00</strong></div>
 </div>
-<p class="report-note">Month is shown on the X-axis and amount in RM on the Y-axis. Tap a chart legend item to show or hide that metric. Yearly totals are shown below the chart.</p>
+<p class="report-note">X-axis: Jan–Dec. Y-axis: RM. Sales is shown as a positive bar and Blast Cost as a bar below zero; Net Profit and Cash Received are lines in the same chart. Tap a legend item to show or hide a metric. Yearly totals are shown below.</p>
 </details>
 </section>
 </main>
@@ -665,13 +665,14 @@ function renderReports(){
  const canvas=$('yearReportChart');
  if(!canvas||!window.Chart)return;
  const data={labels:months,datasets:[
-  {label:'Sales',data:values.sales,borderColor:'#f23db6',backgroundColor:'#f23db6',tension:.3,borderWidth:2,pointRadius:3},
-  {label:'Blast Cost',data:values.cost,borderColor:'#ffbd59',backgroundColor:'#ffbd59',tension:.3,borderWidth:2,pointRadius:3},
-  {label:'Net Profit',data:values.profit,borderColor:'#64d9a5',backgroundColor:'#64d9a5',tension:.3,borderWidth:2,pointRadius:3},
-  {label:'Cash Received',data:values.cash,borderColor:'#72b7ff',backgroundColor:'#72b7ff',tension:.3,borderWidth:2,pointRadius:3}
+  {type:'bar',label:'Sales',data:values.sales,backgroundColor:'#f23db6',borderColor:'#f23db6',borderWidth:1,borderRadius:4,stack:'financial',order:3},
+  {type:'bar',label:'Blast Cost',data:values.cost.map(v=>-v),backgroundColor:'#ffbd59',borderColor:'#ffbd59',borderWidth:1,borderRadius:4,stack:'financial',order:3},
+  {type:'line',label:'Net Profit',data:values.profit,borderColor:'#64d9a5',backgroundColor:'#64d9a5',tension:.3,borderWidth:2.5,pointRadius:3,pointHoverRadius:5,fill:false,order:1},
+  {type:'line',label:'Cash Received',data:values.cash,borderColor:'#72b7ff',backgroundColor:'#72b7ff',tension:.3,borderWidth:2.5,pointRadius:3,pointHoverRadius:5,fill:false,order:0}
  ]};
- if(yearReportChart){yearReportChart.data=data;yearReportChart.update();}
- else{yearReportChart=new Chart(canvas,{type:'line',data,options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{color:'#f4d8e9',usePointStyle:true,boxWidth:7,padding:13,font:{size:10}}},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+money(ctx.parsed.y)}}},scales:{x:{title:{display:true,text:'MONTH',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd'},grid:{color:'rgba(255,255,255,.07)'}},y:{beginAtZero:true,title:{display:true,text:'AMOUNT (RM)',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd',callback:value=>'RM'+Number(value).toLocaleString('en-MY')},grid:{color:'rgba(255,255,255,.09)'}}}}});}
+ const options={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{color:'#f4d8e9',usePointStyle:true,boxWidth:7,padding:13,font:{size:10}}},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+money(Math.abs(ctx.parsed.y))}}},scales:{x:{stacked:true,title:{display:true,text:'MONTH',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd'},grid:{color:'rgba(255,255,255,.07)'}},y:{stacked:true,beginAtZero:true,title:{display:true,text:'AMOUNT (RM)',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd',callback:value=>(value<0?'-':'')+'RM'+Math.abs(Number(value)).toLocaleString('en-MY')},grid:{color:'rgba(255,255,255,.09)'}}}};
+ if(yearReportChart){yearReportChart.data=data;yearReportChart.options=options;yearReportChart.update();}
+ else{yearReportChart=new Chart(canvas,{type:'bar',data,options});}
 }
 function render(){
 $('totalTasks').textContent=tasks.length;
