@@ -403,7 +403,28 @@ button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transpar
   align-self:center!important;
   margin:0!important;
 }
-\n</style>
+\n
+/* Two-page layout and fixed bottom navigation */
+body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.page{display:none}
+.page.active{display:block}
+.bottom-nav{display:none;position:fixed;z-index:1000;left:0;right:0;bottom:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:rgba(23,21,25,.97);border-top:1px solid #3b2635;box-shadow:0 -8px 24px rgba(0,0,0,.38);backdrop-filter:blur(14px);justify-content:center;gap:12px}
+body.signed-in .bottom-nav{display:flex}
+.nav-item{flex:1;max-width:220px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:#8f8794;font-size:10px;font-weight:800;letter-spacing:1px;border-radius:12px}
+.nav-icon{font-size:22px;line-height:1.1}
+.nav-item.active{color:#ff35bd}
+.report-accordion{background:#21101c;border:1px solid #713056;border-radius:14px;margin:10px 0;padding:0 13px;overflow:hidden}
+.report-accordion summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;cursor:pointer;font-size:13px;font-weight:800;color:#fff7fc}
+.report-accordion summary::-webkit-details-marker{display:none}
+.report-accordion summary:after{content:'＋';font-size:19px;color:#ff55c7}
+.report-accordion[open] summary:after{content:'−'}
+.accordion-hint{font-size:10px;font-weight:500;color:#bdaeba;margin-left:auto}
+.report-accordion>.report-box,.report-accordion>.report-grid{margin:0 0 13px}
+.report-accordion .report-box{background:#171017}
+body:not(.signed-in) #taskPage,body:not(.signed-in) #reportPage,body:not(.signed-in) #bottomNav{display:none!important}
+@media(max-width:480px){.bottom-nav{gap:8px;padding-left:12px;padding-right:12px}.nav-item{min-height:54px}}
+
+</style>
 <style>
 .auth-panel{background:#171317;border:1px solid #a51b75;border-radius:18px;padding:18px;margin:0 0 18px;box-shadow:var(--shadow)}
 .auth-panel h2{font-size:16px;margin:0 0 8px}
@@ -422,6 +443,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <section class="auth-panel" id="authPanel"><h2>Welcome to My Task Diary 💗</h2><p>Log in with your email to keep your tasks in sync between Safari and your Home Screen.</p><form id="loginForm"><input id="loginEmail" type="email" placeholder="Enter your email address" autocomplete="email" required><input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" minlength="6" required><button class="primary" id="loginBtn" type="submit" style="margin-top:0">Log in</button><button class="secondary" id="resetPasswordBtn" type="button" style="width:100%;margin-top:9px">Set / reset password</button></form><div id="loginMessage"></div></section>
 <section class="auth-panel" id="passwordSetupPanel" style="display:none"><h2>Create your password 💗</h2><p>Set a password for future logins.</p><form id="passwordSetupForm"><input id="newPassword" type="password" placeholder="New password (at least 6 characters)" minlength="6" autocomplete="new-password" required><button class="primary" type="submit" style="margin-top:0">Save password</button></form><div id="passwordSetupMessage"></div></section>
 <div class="account-bar" id="accountBar"><span id="syncMessage">Connecting…</span><button id="logoutBtn" type="button">Sign out</button></div>
+<section class="page active" id="taskPage">
 <section class="stats">
 <div class="stat"><span>All tasks</span><strong id="totalTasks">0</strong><small>Tasks recorded</small></div>
 <div class="stat"><span>Payment pending</span><strong id="pendingTotal">RM0.00</strong><small>Awaiting payment</small></div>
@@ -446,15 +468,26 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <button class="secondary" id="cancelBtn" type="button" style="display:none;width:100%;margin-top:8px">Cancel edit</button>
 </form>
 </section>
+</section>
+<section class="page" id="reportPage">
 <section class="panel" id="reports">
 <h2>📊 Monthly reports</h2>
-<div class="field full" style="margin-bottom:13px"><label for="reportMonth">REPORT MONTH</label><input id="reportMonth" type="month"></div>
+<div class="field full" style="margin-bottom:16px"><label for="reportMonth">REPORT MONTH</label><input id="reportMonth" type="month"></div>
+<details class="report-accordion" open>
+<summary><span>💰 Sales Report</span><span class="accordion-hint">Tap to view</span></summary>
+<div class="report-box"><span>Total sales</span><strong id="reportSales">RM0.00</strong></div>
+</details>
+<details class="report-accordion">
+<summary><span>📈 P&amp;L Report</span><span class="accordion-hint">Tap to view</span></summary>
 <div class="report-grid">
-<div class="report-box"><span>Sales</span><strong id="reportSales">RM0.00</strong></div>
 <div class="report-box"><span>Blast posting cost</span><strong id="reportCost">RM0.00</strong></div>
 <div class="report-box"><span>Net profit (Sales − Blast Cost)</span><strong id="reportProfit">RM0.00</strong></div>
-<div class="report-box"><span>Cash received</span><strong id="reportCash">RM0.00</strong></div>
 </div>
+</details>
+<details class="report-accordion">
+<summary><span>💳 Cash Flow Report</span><span class="accordion-hint">Tap to view</span></summary>
+<div class="report-box"><span>Cash received</span><strong id="reportCash">RM0.00</strong></div>
+</details>
 <p class="report-note">Sales &amp; profit follow the task date. Cash received follows the payment received date. Old completed payments can be dated manually by editing the task. Blast cost left blank is counted as RM0.00.</p>
 </section>
 <div class="sectionhead"><h2>My tasks</h2><span class="count" id="taskCount">0 tasks</span></div>
@@ -462,7 +495,12 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <button class="filter active" data-filter="All">All</button><button class="filter" data-filter="Pending">Pending</button><button class="filter" data-filter="Submit">Submitted</button><button class="filter" data-filter="Payment pending">Payment pending</button><button class="filter" data-filter="Payment done">Paid</button>
 </div>
 <div id="taskList"></div>
+</section>
 </main>
+<nav class="bottom-nav" id="bottomNav" aria-label="Main navigation">
+<button type="button" class="nav-item active" data-page="taskPage"><span class="nav-icon">☷</span><span>TASK</span></button>
+<button type="button" class="nav-item" data-page="reportPage"><span class="nav-icon">▥</span><span>REPORT</span></button>
+</nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
@@ -472,6 +510,16 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const KEY='myTaskDiary.v1';
 let tasks=[];let editing=null;let filter='All';let currentUser=null;
+
+document.querySelectorAll('.nav-item[data-page]').forEach(button=>{
+ button.addEventListener('click',()=>{
+  const target=button.dataset.page;
+  document.querySelectorAll('.page').forEach(page=>page.classList.toggle('active',page.id===target));
+  document.querySelectorAll('.nav-item').forEach(item=>item.classList.toggle('active',item===button));
+  window.scrollTo({top:0,behavior:'smooth'});
+ });
+});
+
 const socialAccounts={Threads:['yourstellarr','stoberiisejuk','izninia','suripilih'],Instagram:['yourstellarr','izninia','stoberiisejuk','suripilih'],Facebook:['siti zaimah azieani','stella chew','cindai melati'],TikTok:['yourstellarz','suripilih','meoww.heree']};
 function updateSocialAccounts(selected=''){
  const platform=$('socialMedia').value;const select=$('socialAccount');
