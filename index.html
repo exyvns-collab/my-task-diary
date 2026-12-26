@@ -656,8 +656,10 @@ $('accountBar').style.display=signedIn?'flex':'none';
 }
 async function syncTask(t){
 const row={id:String(t.id),user_id:currentUser.id,date:t.date,task:t.task,pic:t.pic||'',amount:Number(t.amount)||0,blast_cost:Number(t.blast_cost)||0,payment:t.payment||'Pending',payment_date:t.payment_date||null,submitted_date:t.submitted_date||null,status:t.status||'Pending',social_media:t.social_media||null,social_account:t.social_account||null,payment_account:t.payment_account||null,created:Number(t.created)||Date.now()};
-const {error}=await db.from('tasks').upsert(row);
+const {data,error}=await db.from('tasks').upsert(row).select('id,task,status').maybeSingle();
 if(error)throw error;
+if(!data)throw new Error('Supabase did not confirm this task was saved. Please check the table and account permissions.');
+if(String(data.id)!==String(row.id))throw new Error('Supabase returned a different task ID; save was not verified.');
 }
 async function loadCloud(){
 setMessage('Syncing your tasks…');
