@@ -734,9 +734,9 @@ function renderReports(){
  const barBorders=(base,activeBase)=>months.map((_,i)=>selected(i)?activeBase:base);
  const barWidths=months.map((_,i)=>selected(i)?2.5:1);
  const data={labels:months,datasets:[
-  {type:'bar',label:'Sales',data:values.sales,backgroundColor:barColors('rgba(242,61,182,.16)','rgba(242,61,182,.88)'),borderColor:barBorders('rgba(242,61,182,.45)','#ff35bd'),borderWidth:barWidths,borderRadius:4,barPercentage:.72,categoryPercentage:.8,grouped:false,order:3},
-  {type:'bar',label:'Net Profit',data:values.profit,backgroundColor:barColors('rgba(100,217,165,.16)','rgba(100,217,165,.88)'),borderColor:barBorders('rgba(100,217,165,.45)','#64d9a5'),borderWidth:barWidths,borderRadius:4,barPercentage:.72,categoryPercentage:.8,grouped:false,order:2},
-  {type:'bar',label:'Blast Cost',data:values.cost,backgroundColor:barColors('rgba(255,189,89,.16)','rgba(255,189,89,.92)'),borderColor:barBorders('rgba(255,189,89,.45)','#ffbd59'),borderWidth:barWidths,borderRadius:4,barPercentage:.72,categoryPercentage:.8,grouped:false,order:1},
+  {type:'bar',label:'Sales',data:values.sales,backgroundColor:barColors('rgba(242,61,182,.28)','rgba(242,61,182,.88)'),borderColor:barBorders('rgba(242,61,182,.45)','#ff35bd'),borderWidth:barWidths,borderRadius:4,barPercentage:.72,categoryPercentage:.8,grouped:false,order:3},
+  {type:'bar',label:'Net Profit',data:values.profit,backgroundColor:barColors('rgba(100,217,165,.28)','rgba(100,217,165,.88)'),borderColor:barBorders('rgba(100,217,165,.45)','#64d9a5'),borderWidth:barWidths,borderRadius:4,barPercentage:.72,categoryPercentage:.8,grouped:false,order:2},
+  {type:'bar',label:'Blast Cost',data:values.cost,backgroundColor:barColors('rgba(255,189,89,.28)','rgba(255,189,89,.92)'),borderColor:barBorders('rgba(255,189,89,.45)','#ffbd59'),borderWidth:barWidths,borderRadius:4,barPercentage:.72,categoryPercentage:.8,grouped:false,order:1},
   {type:'line',label:'Cash Received',data:values.cash,borderColor:'#9bcdf0',backgroundColor:'#9bcdf0',tension:.3,borderWidth:1,pointRadius:months.map((_,i)=>selected(i)?3:1.5),pointHoverRadius:3,pointBackgroundColor:months.map((_,i)=>selected(i)?'#d8efff':'#9bcdf0'),pointBorderWidth:0,fill:false,order:0},
  ]};
  const mode=document.querySelector('#yearChartSwitch button.active')?.dataset.chartMode||'report';
