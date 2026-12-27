@@ -502,7 +502,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <div class="stat"><span>All tasks</span><strong id="totalTasks">0</strong><small>Tasks in selected month</small></div>
 <div class="stat"><span>Payment pending</span><strong id="pendingTotal">RM0.00</strong><small>Unpaid tasks in selected month</small></div>
 <div class="stat"><span>Payment received</span><strong id="receivedTotal">RM0.00</strong><small>Received in selected month</small></div>
-<div class="stat stat-action" id="outstandingCard" role="button" tabindex="0" aria-label="View all outstanding payments"><span>Outstanding payment</span><strong id="outstandingTotal">RM0.00</strong><small>All unpaid tasks · Jan–current month ↗</small></div>
+<div class="stat stat-action" id="outstandingCard" role="button" tabindex="0" aria-label="View all outstanding payments"><span>Outstanding payment</span><strong id="outstandingTotal">RM0.00</strong><small>All unpaid tasks · Jan–selected month ↗</small></div>
 </section>
 <details class="panel collapsible-panel" id="addTaskDropdown">
 <summary class="panel-dropdown-title"><span id="formTitle">＋ Add new task</span><span class="dropdown-chevron" aria-hidden="true"></span></summary>
@@ -730,10 +730,11 @@ function renderReports(){
  else{yearReportChart=new Chart(canvas,{type:'bar',data:chartData,options});}
 }
 function outstandingTasksToDate(){
- const year=String(today.getFullYear());
- const currentMonth=String(today.getMonth()+1).padStart(2,'0');
- const endKey=year+'-'+currentMonth;
- return tasks.filter(t=>t.payment==='Pending'&&String(t.date||'').slice(0,7)>=(year+'-01')&&String(t.date||'').slice(0,7)<=endKey);
+ const year=String(selectedMonthKey||localDate).slice(0,4);
+ const endMonth=String(selectedMonthKey||localDate).slice(5,7);
+ const startKey=year+'-01';
+ const endKey=year+'-'+endMonth;
+ return tasks.filter(t=>t.payment==='Pending'&&String(t.date||'').slice(0,7)>=startKey&&String(t.date||'').slice(0,7)<=endKey);
 }
 function render(){
 populateSelectedMonth();
