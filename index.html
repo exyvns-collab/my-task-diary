@@ -699,6 +699,7 @@ try{const {data,error}=await db.from('tasks').select('*').eq('user_id',currentUs
 }
 let yearReportChart=null;
 let selectedChartMonthIndex=null;
+let monthHighlightPluginRegistered=false;
 function renderReports(){
  const year=String($('reportYear').value||new Date().getFullYear());
  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -718,20 +719,37 @@ function renderReports(){
  $('yearCashTotal').textContent=money(totals.cash);
  const canvas=$('yearReportChart');
  if(!canvas||!window.Chart)return;
+ if(!monthHighlightPluginRegistered){
+  Chart.register({id:'selectedMonthColumnHighlight',beforeDatasetsDraw(chart,args,pluginOptions){
+   const index=pluginOptions.index;
+   if(index===null||index===undefined||index<0||index>=chart.data.labels.length)return;
+   const area=chart.chartArea,x=chart.scales.x;if(!area||!x)return;
+   const center=x.getPixelForValue(index);
+   const prev=index===0?area.left:x.getPixelForValue(index-1);
+   const next=index===chart.data.labels.length-1?area.right:x.getPixelForValue(index+1);
+   const width=Math.min(Math.abs(next-center),Math.abs(center-prev))*.72;
+   const ctx=chart.ctx;ctx.save();
+   ctx.fillStyle='rgba(255,0,168,.10)';
+   ctx.fillRect(center-width/2,area.top,width,area.bottom-area.top);
+   ctx.strokeStyle='rgba(255,75,195,.72)';ctx.lineWidth=1;
+   ctx.strokeRect(center-width/2,area.top,width,area.bottom-area.top);
+   ctx.restore();
+  }});
+  monthHighlightPluginRegistered=true;
+ }
  const selected=i=>selectedChartMonthIndex===i;
- const shade=(base,active)=>active?base.replace('.38)','.88)'):base.replace('.38)','.16)');
- const barColors=(base)=>months.map((_,i)=>shade(base,selected(i)));
- const barBorders=(base)=>months.map((_,i)=>base);
- const barWidths=months.map((_,i)=>selected(i)?2:1);
+ const barColors=(base,activeBase)=>months.map((_,i)=>selected(i)?activeBase:base);
+ const barBorders=(base,activeBase)=>months.map((_,i)=>selected(i)?activeBase:base);
+ const barWidths=months.map((_,i)=>selected(i)?2.5:1);
  const data={labels:months,datasets:[
-  {type:'bar',label:'Sales',data:values.sales,backgroundColor:barColors('rgba(242,61,182,.38)'),borderColor:barBorders('#f23db6'),borderWidth:barWidths,borderRadius:4,barPercentage:.72,categoryPercentage:.8,grouped:false,order:3},
-  {type:'bar',label:'Net Profit',data:values.profit,backgroundColor:barColors('rgba(100,217,165,.38)'),borderColor:barBorders('#64d9a5'),borderWidth:barWidths,borderRadius:4,barPercentage:.72,categoryPercentage:.8,grouped:false,order:2},
-  {type:'bar',label:'Blast Cost',data:values.cost,backgroundColor:barColors('rgba(255,189,89,.38)'),borderColor:barBorders('#ffbd59'),borderWidth:barWidths,borderRadius:4,barPercentage:.72,categoryPercentage:.8,grouped:false,order:1},
+  {type:'bar',label:'Sales',data:values.sales,backgroundColor:barColors('rgba(242,61,182,.16)','rgba(242,61,182,.88)'),borderColor:barBorders('rgba(242,61,182,.45)','#ff35bd'),borderWidth:barWidths,borderRadius:4,barPercentage:.72,categoryPercentage:.8,grouped:false,order:3},
+  {type:'bar',label:'Net Profit',data:values.profit,backgroundColor:barColors('rgba(100,217,165,.16)','rgba(100,217,165,.88)'),borderColor:barBorders('rgba(100,217,165,.45)','#64d9a5'),borderWidth:barWidths,borderRadius:4,barPercentage:.72,categoryPercentage:.8,grouped:false,order:2},
+  {type:'bar',label:'Blast Cost',data:values.cost,backgroundColor:barColors('rgba(255,189,89,.16)','rgba(255,189,89,.92)'),borderColor:barBorders('rgba(255,189,89,.45)','#ffbd59'),borderWidth:barWidths,borderRadius:4,barPercentage:.72,categoryPercentage:.8,grouped:false,order:1},
   {type:'line',label:'Cash Received',data:values.cash,borderColor:'#9bcdf0',backgroundColor:'#9bcdf0',tension:.3,borderWidth:1,pointRadius:months.map((_,i)=>selected(i)?3:1.5),pointHoverRadius:3,pointBackgroundColor:months.map((_,i)=>selected(i)?'#d8efff':'#9bcdf0'),pointBorderWidth:0,fill:false,order:0},
  ]};
  const mode=document.querySelector('#yearChartSwitch button.active')?.dataset.chartMode||'report';
  const chartData=mode==='tasks'?{labels:months,datasets:[{type:'bar',label:'Task Count',data:values.taskCount,backgroundColor:months.map((_,i)=>selected(i)?'rgba(215,166,255,.88)':'rgba(215,166,255,.18)'),borderColor:'#d7a6ff',borderWidth:months.map((_,i)=>selected(i)?2:1),borderRadius:4,barPercentage:.72,categoryPercentage:.78}]}:data;
- const options={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:true},plugins:{tooltip:{enabled:false},legend:{position:'bottom',labels:{color:'#f4d8e9',usePointStyle:true,boxWidth:7,padding:13,font:{size:10}}}},scales:{x:{stacked:false,title:{display:true,text:'MONTH',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd'},grid:{color:'rgba(255,255,255,.07)'}},y:mode==='tasks'?{beginAtZero:true,title:{display:true,text:'NUMBER OF TASKS',color:'#d7a6ff',font:{size:10,weight:'bold'}},ticks:{color:'#d7a6ff',precision:0,stepSize:1},grid:{color:'rgba(255,255,255,.09)'}}:{stacked:false,beginAtZero:true,title:{display:true,text:'AMOUNT (RM)',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd',callback:value=>'RM'+Number(value).toLocaleString('en-MY')},grid:{color:'rgba(255,255,255,.09)'}}}};
+ const options={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:true},plugins:{tooltip:{enabled:false},selectedMonthColumnHighlight:{index:selectedChartMonthIndex},legend:{position:'bottom',labels:{color:'#f4d8e9',usePointStyle:true,boxWidth:7,padding:13,font:{size:10}}}},scales:{x:{stacked:false,title:{display:true,text:'MONTH',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd'},grid:{color:'rgba(255,255,255,.07)'}},y:mode==='tasks'?{beginAtZero:true,title:{display:true,text:'NUMBER OF TASKS',color:'#d7a6ff',font:{size:10,weight:'bold'}},ticks:{color:'#d7a6ff',precision:0,stepSize:1},grid:{color:'rgba(255,255,255,.09)'}}:{stacked:false,beginAtZero:true,title:{display:true,text:'AMOUNT (RM)',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd',callback:value=>'RM'+Number(value).toLocaleString('en-MY')},grid:{color:'rgba(255,255,255,.09)'}}}};
  if(yearReportChart){yearReportChart.data=chartData;yearReportChart.options=options;yearReportChart.update();}
  else{yearReportChart=new Chart(canvas,{type:'bar',data:chartData,options});}
 }
