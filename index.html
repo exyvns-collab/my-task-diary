@@ -718,13 +718,13 @@ function renderReports(){
  const canvas=$('yearReportChart');
  if(!canvas||!window.Chart)return;
  const data={labels:months,datasets:[
-  {type:'bar',label:'Sales',data:values.sales,backgroundColor:'rgba(242,61,182,.88)',borderColor:'#f23db6',borderWidth:1,borderRadius:4,barPercentage:.72,categoryPercentage:.8,grouped:false,order:3},
-  {type:'bar',label:'Net Profit',data:values.profit,backgroundColor:'rgba(100,217,165,.9)',borderColor:'#64d9a5',borderWidth:1,borderRadius:4,barPercentage:.72,categoryPercentage:.8,grouped:false,order:2},
-  {type:'bar',label:'Blast Cost',data:values.cost,backgroundColor:'rgba(255,189,89,.96)',borderColor:'#ffbd59',borderWidth:1,borderRadius:4,barPercentage:.72,categoryPercentage:.8,grouped:false,order:1},
+  {type:'bar',label:'Sales',data:values.sales,backgroundColor:'rgba(242,61,182,.38)',borderColor:'#f23db6',borderWidth:1,borderRadius:4,barPercentage:.72,categoryPercentage:.8,grouped:false,order:3},
+  {type:'bar',label:'Net Profit',data:values.profit,backgroundColor:'rgba(100,217,165,.38)',borderColor:'#64d9a5',borderWidth:1,borderRadius:4,barPercentage:.72,categoryPercentage:.8,grouped:false,order:2},
+  {type:'bar',label:'Blast Cost',data:values.cost,backgroundColor:'rgba(255,189,89,.38)',borderColor:'#ffbd59',borderWidth:1,borderRadius:4,barPercentage:.72,categoryPercentage:.8,grouped:false,order:1},
   {type:'line',label:'Cash Received',data:values.cash,borderColor:'#9bcdf0',backgroundColor:'#9bcdf0',tension:.3,borderWidth:1,pointRadius:1.5,pointHoverRadius:3,pointBackgroundColor:'#9bcdf0',pointBorderWidth:0,fill:false,order:0},
  ]};
  const mode=document.querySelector('#yearChartSwitch button.active')?.dataset.chartMode||'report';
- const chartData=mode==='tasks'?{labels:months,datasets:[{type:'bar',label:'Task Count',data:values.taskCount,backgroundColor:'#d7a6ff',borderColor:'#d7a6ff',borderWidth:1,borderRadius:4,barPercentage:.72,categoryPercentage:.78}]}:data;
+ const chartData=mode==='tasks'?{labels:months,datasets:[{type:'bar',label:'Task Count',data:values.taskCount,backgroundColor:'rgba(215,166,255,.42)',borderColor:'#d7a6ff',borderWidth:1,borderRadius:4,barPercentage:.72,categoryPercentage:.78}]}:data;
  const options={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:true},plugins:{tooltip:{enabled:false},legend:{position:'bottom',labels:{color:'#f4d8e9',usePointStyle:true,boxWidth:7,padding:13,font:{size:10}}}},scales:{x:{stacked:false,title:{display:true,text:'MONTH',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd'},grid:{color:'rgba(255,255,255,.07)'}},y:mode==='tasks'?{beginAtZero:true,title:{display:true,text:'NUMBER OF TASKS',color:'#d7a6ff',font:{size:10,weight:'bold'}},ticks:{color:'#d7a6ff',precision:0,stepSize:1},grid:{color:'rgba(255,255,255,.09)'}}:{stacked:false,beginAtZero:true,title:{display:true,text:'AMOUNT (RM)',color:'#f3b8dc',font:{size:10,weight:'bold'}},ticks:{color:'#e8cddd',callback:value=>'RM'+Number(value).toLocaleString('en-MY')},grid:{color:'rgba(255,255,255,.09)'}}}};
  if(yearReportChart){yearReportChart.data=chartData;yearReportChart.options=options;yearReportChart.update();}
  else{yearReportChart=new Chart(canvas,{type:'bar',data:chartData,options});}
