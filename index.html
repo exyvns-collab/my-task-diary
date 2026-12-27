@@ -14,7 +14,7 @@ main{max-width:680px;margin:0 auto}
 .eyebrow{font-size:10px;letter-spacing:2px;color:#ff48c3;font-weight:800;text-transform:uppercase}
 .top h1{font-size:30px;line-height:1.1;margin:7px 0 0;letter-spacing:-1.1px;font-weight:800}
 .today{font-size:11px;line-height:1.45;color:#ffb8e9;text-align:right;background:#171217;border:1px solid #69204f;border-radius:12px;padding:9px 11px;max-width:120px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.selected-month-wrap{margin:0 0 12px;background:#171317;border:1px solid #49203c;border-radius:14px;padding:12px 14px}.selected-month-wrap label{display:block;margin-bottom:7px}.selected-month-wrap select{min-height:42px}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
 .stat,.panel,.task{background:var(--card);border:1px solid #3b2635;border-radius:18px;box-shadow:var(--shadow)}
 .stat{padding:15px 13px;min-width:0}.stat-action{cursor:pointer;transition:border-color .18s,transform .18s}.stat-action:active{transform:scale(.98);border-color:#ff00a8}.stat-action:focus-visible{outline:3px solid rgba(255,0,168,.45);outline-offset:3px}
 .stat span{display:block;color:var(--muted);font-size:10px;font-weight:650;line-height:1.35;min-height:27px}
@@ -497,10 +497,12 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <section class="auth-panel" id="passwordSetupPanel" style="display:none"><h2>Create your password 💗</h2><p>Set a password for future logins.</p><form id="passwordSetupForm"><input id="newPassword" type="password" placeholder="New password (at least 6 characters)" minlength="6" autocomplete="new-password" required><button class="primary" type="submit" style="margin-top:0">Save password</button></form><div id="passwordSetupMessage"></div></section>
 <div class="account-bar" id="accountBar"><span id="syncMessage">Connecting…</span><button id="logoutBtn" type="button">Sign out</button></div>
 <section class="page active" id="taskPage">
+<div class="selected-month-wrap"><label for="selectedMonth">SELECTED MONTH</label><select id="selectedMonth" aria-label="Select dashboard month"></select></div>
 <section class="stats">
-<div class="stat"><span>All tasks</span><strong id="totalTasks">0</strong><small>Tasks recorded</small></div>
-<div class="stat stat-action" id="outstandingCard" role="button" tabindex="0" aria-label="View all outstanding payments"><span>Outstanding payment</span><strong id="pendingTotal">RM0.00</strong><small>All unpaid tasks · Jan–Dec ↗</small></div>
-<div class="stat"><span>Payment received</span><strong id="receivedTotal">RM0.00</strong><small>Successfully paid</small></div>
+<div class="stat"><span>All tasks</span><strong id="totalTasks">0</strong><small>Tasks in selected month</small></div>
+<div class="stat"><span>Payment pending</span><strong id="pendingTotal">RM0.00</strong><small>Unpaid tasks in selected month</small></div>
+<div class="stat"><span>Payment received</span><strong id="receivedTotal">RM0.00</strong><small>Received in selected month</small></div>
+<div class="stat stat-action" id="outstandingCard" role="button" tabindex="0" aria-label="View all outstanding payments"><span>Outstanding payment</span><strong id="outstandingTotal">RM0.00</strong><small>All unpaid tasks · All months ↗</small></div>
 </section>
 <details class="panel collapsible-panel" id="addTaskDropdown">
 <summary class="panel-dropdown-title"><span id="formTitle">＋ Add new task</span><span class="dropdown-chevron" aria-hidden="true"></span></summary>
@@ -585,7 +587,7 @@ const SUPABASE_KEY='sb_publishable_aLzu_JMly9ifc7WT7ONr9w_o9xFJZLh';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const KEY='myTaskDiary.v1';
-let tasks=[];let editing=null;let filter='All';let currentUser=null;
+let tasks=[];let editing=null;let filter='All';let currentUser=null;let selectedMonthKey='';let outstandingView=false;
 
 document.querySelectorAll('.nav-item[data-page]').forEach(button=>{
  button.addEventListener('click',()=>{
@@ -623,6 +625,19 @@ $('platformChoices').addEventListener('change',()=>updateSocialAccounts());
 
 const today=new Date();const localDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
 $('reportYear').value=localDate.slice(0,4);
+selectedMonthKey=localDate.slice(0,7);
+function populateSelectedMonth(){
+ const select=$('selectedMonth');if(!select)return;
+ const years=new Set([String(today.getFullYear())]);
+ tasks.forEach(t=>{const y=String(t.date||'').slice(0,4);if(/^\\d{4}$/.test(y))years.add(y);const py=String(t.payment_date||'').slice(0,4);if(/^\\d{4}$/.test(py))years.add(py)});
+ const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+ const options=[...years].sort((a,b)=>Number(b)-Number(a)).flatMap(y=>months.map((m,i)=>({value:y+'-'+String(i+1).padStart(2,'0'),label:m+' '+y})));
+ select.innerHTML=options.map(o=>'<option value="'+o.value+'">'+o.label+'</option>').join('');
+ if(!options.some(o=>o.value===selectedMonthKey))selectedMonthKey=localDate.slice(0,7);
+ select.value=selectedMonthKey;
+}
+populateSelectedMonth();
+$('selectedMonth').addEventListener('change',()=>{selectedMonthKey=$('selectedMonth').value;outstandingView=false;filter='All';document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x.dataset.filter==='All'));render()});
 $('reportYear').addEventListener('change',()=>{const box=$('yearMonthDetail');box.hidden=true;document.querySelectorAll('#yearMonthButtons button').forEach(b=>b.classList.remove('active'));renderReports();});
 $('yearChartSwitch').addEventListener('click',e=>{
  const button=e.target.closest('button[data-chart-mode]');if(!button)return;
@@ -715,14 +730,17 @@ function renderReports(){
  else{yearReportChart=new Chart(canvas,{type:'bar',data:chartData,options});}
 }
 function render(){
-$('totalTasks').textContent=tasks.length;
+populateSelectedMonth();
 renderReports();
-$('pendingTotal').textContent=money(tasks.filter(t=>t.payment==='Pending').reduce((s,t)=>s+(Number(t.amount)||0),0));
-$('receivedTotal').textContent=money(tasks.filter(t=>t.payment==='Done').reduce((s,t)=>s+(Number(t.amount)||0),0));
-const shown=tasks.filter(t=>filter==='All'||(filter==='Pending'&&t.status==='Pending')||(filter==='Submit'&&t.status==='Submit')||(filter==='Payment pending'&&t.payment==='Pending')||(filter==='Payment done'&&t.payment==='Done'));
+const monthTasks=tasks.filter(t=>String(t.date||'').slice(0,7)===selectedMonthKey);
+$('totalTasks').textContent=monthTasks.length;
+$('pendingTotal').textContent=money(monthTasks.filter(t=>t.payment==='Pending').reduce((s,t)=>s+(Number(t.amount)||0),0));
+$('receivedTotal').textContent=money(tasks.filter(t=>t.payment==='Done'&&String(t.payment_date||'').slice(0,7)===selectedMonthKey).reduce((s,t)=>s+(Number(t.amount)||0),0));
+$('outstandingTotal').textContent=money(tasks.filter(t=>t.payment==='Pending').reduce((s,t)=>s+(Number(t.amount)||0),0));
+const shown=outstandingView?tasks.filter(t=>t.payment==='Pending'):monthTasks.filter(t=>filter==='All'||(filter==='Pending'&&t.status==='Pending')||(filter==='Submit'&&t.status==='Submit')||(filter==='Payment pending'&&t.payment==='Pending')||(filter==='Payment done'&&t.payment==='Done'));
 $('taskCount').textContent=shown.length+' task'+(shown.length===1?'':'s');
 $('taskList').innerHTML='';
-if(!shown.length){$('taskList').innerHTML='<div class="empty"><b>Nothing here yet 🌷</b>Add your first task using the form above.</div>';return}
+if(!shown.length){$('taskList').innerHTML=outstandingView?'<div class="empty"><b>All clear! 🌷</b>No outstanding payments at the moment.</div>':'<div class="empty"><b>Nothing here yet 🌷</b>No tasks for this month and filter.</div>';return}
 const receivedTime=t=>{const marked=Date.parse(t.payment_marked_at||'');if(Number.isFinite(marked))return marked;const v=String(t.payment_date||'').trim();if(!v)return -Infinity;const parsed=Date.parse(/^\\d{4}-\\d{2}-\\d{2}$/.test(v)?v+'T00:00:00':v);if(Number.isFinite(parsed))return parsed;const m=v.match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})$/);return m?Date.UTC(Number(m[3]),Number(m[2])-1,Number(m[1])):-Infinity;};
 shown.slice().sort((a,b)=>filter==='Payment done'?(receivedTime(b)-receivedTime(a)||(b.date||'').localeCompare(a.date||'')||(Number(b.created)||0)-(Number(a.created)||0)):filter==='Submit'?((b.submitted_date||'').localeCompare(a.submitted_date||'')||(b.date||'').localeCompare(a.date||'')||(Number(b.created)||0)-(Number(a.created)||0)):(b.date||'').localeCompare(a.date||'')||(Number(b.created)||0)-(Number(a.created)||0)).forEach(t=>{
 const card=document.createElement('article');card.className='task';
@@ -774,8 +792,9 @@ cache();resetForm();render();setMessage('Saving to cloud…');
 try{await syncTask(saved);setMessage('Synced · '+currentUser.email)}catch(err){setMessage('Saved on this device; cloud sync failed: '+err.message)}
 });
 $('cancelBtn').addEventListener('click',resetForm);
-$('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render()});
-function showOutstandingPayments(){filter='Payment pending';document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x.dataset.filter===filter));render();$('taskList').scrollIntoView({behavior:'smooth',block:'start'});}
+$('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;outstandingView=false;filter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render()});
+function showOutstandingPayments(){outstandingView=true;document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));render();$('taskCount').textContent=shownOutstandingCount()+' outstanding task'+(shownOutstandingCount()===1?'':'s');$('taskList').scrollIntoView({behavior:'smooth',block:'start'});}
+function shownOutstandingCount(){return tasks.filter(t=>t.payment==='Pending').length;}
 $('outstandingCard').addEventListener('click',showOutstandingPayments);
 $('outstandingCard').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showOutstandingPayments()}});
 $('loginForm').addEventListener('submit',async e=>{
