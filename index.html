@@ -502,7 +502,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <div class="stat"><span>All tasks</span><strong id="totalTasks">0</strong><small>Tasks in selected month</small></div>
 <div class="stat"><span>Payment pending</span><strong id="pendingTotal">RM0.00</strong><small>Unpaid tasks in selected month</small></div>
 <div class="stat"><span>Payment received</span><strong id="receivedTotal">RM0.00</strong><small>Received in selected month</small></div>
-<div class="stat stat-action" id="outstandingCard" role="button" tabindex="0" aria-label="View all outstanding payments"><span>Outstanding payment</span><strong id="outstandingTotal">RM0.00</strong><small>All unpaid tasks · All months ↗</small></div>
+<div class="stat stat-action" id="outstandingCard" role="button" tabindex="0" aria-label="View all outstanding payments"><span>Outstanding payment</span><strong id="outstandingTotal">RM0.00</strong><small>All unpaid tasks · Jan–current month ↗</small></div>
 </section>
 <details class="panel collapsible-panel" id="addTaskDropdown">
 <summary class="panel-dropdown-title"><span id="formTitle">＋ Add new task</span><span class="dropdown-chevron" aria-hidden="true"></span></summary>
@@ -729,6 +729,12 @@ function renderReports(){
  if(yearReportChart){yearReportChart.data=chartData;yearReportChart.options=options;yearReportChart.update();}
  else{yearReportChart=new Chart(canvas,{type:'bar',data:chartData,options});}
 }
+function outstandingTasksToDate(){
+ const year=String(today.getFullYear());
+ const currentMonth=String(today.getMonth()+1).padStart(2,'0');
+ const endKey=year+'-'+currentMonth;
+ return tasks.filter(t=>t.payment==='Pending'&&String(t.date||'').slice(0,7)>=(year+'-01')&&String(t.date||'').slice(0,7)<=endKey);
+}
 function render(){
 populateSelectedMonth();
 renderReports();
@@ -736,8 +742,8 @@ const monthTasks=tasks.filter(t=>String(t.date||'').slice(0,7)===selectedMonthKe
 $('totalTasks').textContent=monthTasks.length;
 $('pendingTotal').textContent=money(monthTasks.filter(t=>t.payment==='Pending').reduce((s,t)=>s+(Number(t.amount)||0),0));
 $('receivedTotal').textContent=money(tasks.filter(t=>t.payment==='Done'&&String(t.payment_date||'').slice(0,7)===selectedMonthKey).reduce((s,t)=>s+(Number(t.amount)||0),0));
-$('outstandingTotal').textContent=money(tasks.filter(t=>t.payment==='Pending').reduce((s,t)=>s+(Number(t.amount)||0),0));
-const shown=outstandingView?tasks.filter(t=>t.payment==='Pending'):monthTasks.filter(t=>filter==='All'||(filter==='Pending'&&t.status==='Pending')||(filter==='Submit'&&t.status==='Submit')||(filter==='Payment pending'&&t.payment==='Pending')||(filter==='Payment done'&&t.payment==='Done'));
+$('outstandingTotal').textContent=money(outstandingTasksToDate().reduce((s,t)=>s+(Number(t.amount)||0),0));
+const shown=outstandingView?outstandingTasksToDate():monthTasks.filter(t=>filter==='All'||(filter==='Pending'&&t.status==='Pending')||(filter==='Submit'&&t.status==='Submit')||(filter==='Payment pending'&&t.payment==='Pending')||(filter==='Payment done'&&t.payment==='Done'));
 $('taskCount').textContent=shown.length+' task'+(shown.length===1?'':'s');
 $('taskList').innerHTML='';
 if(!shown.length){$('taskList').innerHTML=outstandingView?'<div class="empty"><b>All clear! 🌷</b>No outstanding payments at the moment.</div>':'<div class="empty"><b>Nothing here yet 🌷</b>No tasks for this month and filter.</div>';return}
@@ -794,7 +800,7 @@ try{await syncTask(saved);setMessage('Synced · '+currentUser.email)}catch(err){
 $('cancelBtn').addEventListener('click',resetForm);
 $('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;outstandingView=false;filter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render()});
 function showOutstandingPayments(){outstandingView=true;document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));render();$('taskCount').textContent=shownOutstandingCount()+' outstanding task'+(shownOutstandingCount()===1?'':'s');$('taskList').scrollIntoView({behavior:'smooth',block:'start'});}
-function shownOutstandingCount(){return tasks.filter(t=>t.payment==='Pending').length;}
+function shownOutstandingCount(){return outstandingTasksToDate().length;}
 $('outstandingCard').addEventListener('click',showOutstandingPayments);
 $('outstandingCard').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showOutstandingPayments()}});
 $('loginForm').addEventListener('submit',async e=>{
