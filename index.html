@@ -719,7 +719,7 @@ function renderReports(){
  const canvas=$('yearReportChart');
  if(!canvas||!window.Chart)return;
  const selected=i=>selectedChartMonthIndex===i;
- const shade=(base,active)=>base.replace(/\\.(\\d+)\\)$/,(m,n)=>'.'+(active?'82':'18')+')');
+ const shade=(base,active)=>active?base.replace('.38)','.88)'):base.replace('.38)','.16)');
  const barColors=(base)=>months.map((_,i)=>shade(base,selected(i)));
  const barBorders=(base)=>months.map((_,i)=>base);
  const barWidths=months.map((_,i)=>selected(i)?2:1);
