@@ -16,7 +16,7 @@ main{max-width:680px;margin:0 auto}
 .today{font-size:11px;line-height:1.45;color:#ffb8e9;text-align:right;background:#171217;border:1px solid #69204f;border-radius:12px;padding:9px 11px;max-width:120px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
 .stat,.panel,.task{background:var(--card);border:1px solid #3b2635;border-radius:18px;box-shadow:var(--shadow)}
-.stat{padding:15px 13px;min-width:0}
+.stat{padding:15px 13px;min-width:0}.stat-action{cursor:pointer;transition:border-color .18s,transform .18s}.stat-action:active{transform:scale(.98);border-color:#ff00a8}.stat-action:focus-visible{outline:3px solid rgba(255,0,168,.45);outline-offset:3px}
 .stat span{display:block;color:var(--muted);font-size:10px;font-weight:650;line-height:1.35;min-height:27px}
 .stat strong{display:block;font-size:clamp(14px,3.6vw,20px);letter-spacing:-.5px;margin-top:6px;white-space:nowrap;color:#ff4fc4}
 .stat small{display:block;font-size:10px;color:#a48f9f;margin-top:5px}
@@ -499,7 +499,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <section class="page active" id="taskPage">
 <section class="stats">
 <div class="stat"><span>All tasks</span><strong id="totalTasks">0</strong><small>Tasks recorded</small></div>
-<div class="stat"><span>Payment pending</span><strong id="pendingTotal">RM0.00</strong><small>Awaiting payment</small></div>
+<div class="stat stat-action" id="outstandingCard" role="button" tabindex="0" aria-label="View all outstanding payments"><span>Outstanding payment</span><strong id="pendingTotal">RM0.00</strong><small>All unpaid tasks · Jan–Dec ↗</small></div>
 <div class="stat"><span>Payment received</span><strong id="receivedTotal">RM0.00</strong><small>Successfully paid</small></div>
 </section>
 <details class="panel collapsible-panel" id="addTaskDropdown">
@@ -775,6 +775,9 @@ try{await syncTask(saved);setMessage('Synced · '+currentUser.email)}catch(err){
 });
 $('cancelBtn').addEventListener('click',resetForm);
 $('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render()});
+function showOutstandingPayments(){filter='Payment pending';document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x.dataset.filter===filter));render();$('taskList').scrollIntoView({behavior:'smooth',block:'start'});}
+$('outstandingCard').addEventListener('click',showOutstandingPayments);
+$('outstandingCard').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showOutstandingPayments()}});
 $('loginForm').addEventListener('submit',async e=>{
 e.preventDefault();const email=$('loginEmail').value.trim();const password=$('loginPassword').value;
 $('loginBtn').disabled=true;$('loginBtn').textContent='Logging in…';$('loginMessage').textContent='';
