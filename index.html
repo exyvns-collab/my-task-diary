@@ -420,6 +420,23 @@ body.signed-in .bottom-nav{display:flex}
 .nav-item{flex:1;max-width:220px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:#8f8794;font-size:10px;font-weight:800;letter-spacing:1px;border-radius:12px}
 .nav-icon{font-size:22px;line-height:1.1}
 .nav-item.active{color:#ff35bd}
+.target-panel h2{margin-bottom:16px}
+.target-input-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:13px 0}
+.target-save-message{font-size:11px;color:#91f0b9;margin-top:9px;min-height:15px}
+.target-progress-row{display:flex;justify-content:space-between;align-items:end;gap:10px}
+.target-progress-row>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.target-progress-row span,.target-foot{font-size:10px;color:var(--muted)}
+.target-progress-row strong{font-size:clamp(17px,4.8vw,23px);color:#ff55c7;overflow-wrap:anywhere}
+.target-right{text-align:right;align-items:flex-end}
+.target-right strong{font-size:15px;color:#fff0fa}
+.target-track{height:11px;background:#3b2635;border-radius:99px;overflow:hidden;margin:15px 0 8px}
+.target-fill{height:100%;width:0;border-radius:99px;transition:width .25s ease}
+.sales-fill{background:#ec42b7}.tasks-fill{background:#64d9a5}
+.target-foot{display:flex;justify-content:space-between;gap:8px}
+.target-status{font-size:11px;font-weight:750;color:#ffbd59;margin-top:12px}
+.target-note{font-size:10px;line-height:1.5;color:var(--muted);margin:13px 0 0}
+#targetPage{padding-bottom:calc(180px + env(safe-area-inset-bottom))}
+@media(max-width:390px){.target-input-grid{grid-template-columns:1fr}}
 .report-accordion{background:#21101c;border:1px solid #713056;border-radius:14px;margin:10px 0;padding:0 13px;overflow:hidden}
 .report-accordion summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;cursor:pointer;font-size:13px;font-weight:800;color:#fff7fc}
 .report-accordion summary::-webkit-details-marker{display:none}
@@ -563,6 +580,33 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 
 </details>
 </section>
+<section class="page" id="targetPage">
+ <section class="panel target-panel">
+  <h2>🎯 Target Tracker</h2>
+  <div class="field full"><label for="targetMonth">TARGET MONTH</label><input id="targetMonth" type="month"></div>
+  <div class="target-input-grid">
+   <div class="field"><label for="salesTargetInput">SALES TARGET (RM)</label><input id="salesTargetInput" type="number" min="0" step="0.01" placeholder="e.g. 5000"></div>
+   <div class="field"><label for="taskTargetInput">TASK TARGET</label><input id="taskTargetInput" type="number" min="0" step="1" placeholder="e.g. 100"></div>
+  </div>
+  <button type="button" class="primary" id="saveTargetBtn">Save monthly target</button>
+  <div id="targetSaveMessage" class="target-save-message" aria-live="polite"></div>
+ </section>
+ <section class="panel target-panel">
+  <h2>Sales Target</h2>
+  <div class="target-progress-row"><div><span>Sales achieved</span><strong id="targetSalesAchieved">RM0.00</strong></div><div class="target-right"><span>Target</span><strong id="targetSalesGoal">RM0.00</strong></div></div>
+  <div class="target-track"><div id="targetSalesBar" class="target-fill sales-fill"></div></div>
+  <div class="target-foot"><span id="targetSalesPercent">0% achieved</span><span id="targetSalesRemaining">RM0.00 remaining</span></div>
+  <div class="target-status" id="targetSalesStatus">Target not set</div>
+ </section>
+ <section class="panel target-panel">
+  <h2>Task Target</h2>
+  <div class="target-progress-row"><div><span>Submitted tasks</span><strong id="targetTasksAchieved">0</strong></div><div class="target-right"><span>Target</span><strong id="targetTasksGoal">0</strong></div></div>
+  <div class="target-track"><div id="targetTasksBar" class="target-fill tasks-fill"></div></div>
+  <div class="target-foot"><span id="targetTasksPercent">0% achieved</span><span id="targetTasksRemaining">0 tasks remaining</span></div>
+  <div class="target-status" id="targetTasksStatus">Target not set</div>
+  <p class="target-note">Only tasks marked Submitted are counted, based on the task date.</p>
+ </section>
+</section>
 </main>
 <div id="taskDetailModal" class="task-detail-modal" hidden>
  <div class="task-detail-backdrop" data-close-detail></div>
@@ -577,6 +621,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <nav class="bottom-nav" id="bottomNav" aria-label="Main navigation">
 <button type="button" class="nav-item active" data-page="taskPage"><span class="nav-icon">☷</span><span>TASK</span></button>
 <button type="button" class="nav-item" data-page="reportPage"><span class="nav-icon">▥</span><span>REPORT</span></button>
+<button type="button" class="nav-item" data-page="targetPage"><span class="nav-icon">◎</span><span>TARGET</span></button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -588,6 +633,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const KEY='myTaskDiary.v1';
 let tasks=[];let editing=null;let filter='All';let currentUser=null;let selectedMonthKey='';let outstandingView=false;
+let monthlyTargets={};
 
 document.querySelectorAll('.nav-item[data-page]').forEach(button=>{
  button.addEventListener('click',()=>{
@@ -596,6 +642,7 @@ document.querySelectorAll('.nav-item[data-page]').forEach(button=>{
   document.querySelectorAll('.nav-item').forEach(item=>item.classList.toggle('active',item===button));
   window.scrollTo({top:0,behavior:'smooth'});
   if(target==='reportPage'&&yearReportChart)setTimeout(()=>yearReportChart.resize(),100);
+  if(target==='targetPage')renderTargetTracker();
  });
 });
 
@@ -638,6 +685,24 @@ function populateSelectedMonth(){
 }
 populateSelectedMonth();
 $('selectedMonth').addEventListener('change',()=>{selectedMonthKey=$('selectedMonth').value;outstandingView=false;filter='All';document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x.dataset.filter==='All'));render()});
+$('targetMonth').value=localDate.slice(0,7);
+$('targetMonth').addEventListener('change',()=>{ $('targetSaveMessage').textContent='';renderTargetTracker(); });
+$('saveTargetBtn').addEventListener('click',async()=>{
+ if(!currentUser){$('targetSaveMessage').textContent='Please sign in first.';return}
+ const month=$('targetMonth').value;if(!month){$('targetSaveMessage').textContent='Choose a month first.';return}
+ const salesRaw=$('salesTargetInput').value,taskRaw=$('taskTargetInput').value;
+ if((salesRaw!==''&&Number(salesRaw)<0)||(taskRaw!==''&&Number(taskRaw)<0)){ $('targetSaveMessage').textContent='Targets cannot be negative.';return; }
+ const next={...monthlyTargets,[month]:{sales:salesRaw===''?0:Number(salesRaw),tasks:taskRaw===''?0:Math.floor(Number(taskRaw))}};
+ $('saveTargetBtn').disabled=true;$('saveTargetBtn').textContent='Saving…';$('targetSaveMessage').textContent='';
+ try{
+  const {data,error}=await db.auth.updateUser({data:{...(currentUser.user_metadata||{}),my_task_diary_monthly_targets:next}});
+  if(error)throw error;
+  currentUser=data.user||currentUser;monthlyTargets=next;
+  $('targetSaveMessage').textContent='✓ Monthly target saved to your account.';
+  renderTargetTracker();
+ }catch(e){$('targetSaveMessage').textContent='Save failed: '+e.message}
+ finally{$('saveTargetBtn').disabled=false;$('saveTargetBtn').textContent='Save monthly target'}
+});
 $('reportYear').addEventListener('change',()=>{const box=$('yearMonthDetail');box.hidden=true;selectedChartMonthIndex=null;document.querySelectorAll('#yearMonthButtons button').forEach(b=>b.classList.remove('active'));renderReports();});
 $('yearChartSwitch').addEventListener('click',e=>{
  const button=e.target.closest('button[data-chart-mode]');if(!button)return;
@@ -688,6 +753,8 @@ if(!data)throw new Error('Supabase did not confirm this task was saved. Please c
 if(String(data.id)!==String(row.id))throw new Error('Supabase returned a different task ID; save was not verified.');
 }
 async function loadCloud(){
+monthlyTargets=currentUser?.user_metadata?.my_task_diary_monthly_targets||{};
+$('targetMonth').value=$('targetMonth').value||localDate.slice(0,7);
 setMessage('Syncing your tasks…');
 const {data,error}=await db.from('tasks').select('*').eq('user_id',currentUser.id).order('date',{ascending:false});
 if(error)throw error;
@@ -710,6 +777,29 @@ try{const {data,error}=await db.from('tasks').select('*').eq('user_id',currentUs
 }
 let yearReportChart=null;
 let selectedChartMonthIndex=null;
+function renderTargetTracker(){
+ const month=$('targetMonth');if(!month)return;
+ const key=month.value||localDate.slice(0,7);
+ const saved=monthlyTargets[key]||{};
+ if(document.activeElement!==$('salesTargetInput'))$('salesTargetInput').value=saved.sales??'';
+ if(document.activeElement!==$('taskTargetInput'))$('taskTargetInput').value=saved.tasks??'';
+ const rows=tasks.filter(t=>String(t.date||'').slice(0,7)===key);
+ const sales=rows.reduce((sum,t)=>sum+(Number(t.amount)||0),0);
+ const submitted=rows.filter(t=>t.status==='Submit').length;
+ const salesGoal=Number(saved.sales)||0,taskGoal=Number(saved.tasks)||0;
+ const salesPct=salesGoal>0?Math.round(sales/salesGoal*100):0;
+ const taskPct=taskGoal>0?Math.round(submitted/taskGoal*100):0;
+ $('targetSalesAchieved').textContent=money(sales);$('targetSalesGoal').textContent=money(salesGoal);
+ $('targetSalesBar').style.width=Math.min(100,salesPct)+'%';
+ $('targetSalesPercent').textContent=salesGoal?salesPct+'% achieved':'Target not set';
+ $('targetSalesRemaining').textContent=salesGoal>sales?money(salesGoal-sales)+' remaining':salesGoal?'Target met / exceeded':'—';
+ $('targetSalesStatus').textContent=salesGoal?(sales>=salesGoal?'🎉 Sales target achieved!':money(salesGoal-sales)+' more to reach target'):'Set a sales target above';
+ $('targetTasksAchieved').textContent=String(submitted);$('targetTasksGoal').textContent=String(taskGoal);
+ $('targetTasksBar').style.width=Math.min(100,taskPct)+'%';
+ $('targetTasksPercent').textContent=taskGoal?taskPct+'% achieved':'Target not set';
+ $('targetTasksRemaining').textContent=taskGoal>submitted?(taskGoal-submitted)+' tasks remaining':taskGoal?'Target met / exceeded':'—';
+ $('targetTasksStatus').textContent=taskGoal?(submitted>=taskGoal?'🎉 Task target achieved!':(taskGoal-submitted)+' more submitted tasks needed'):'Set a task target above';
+}
 function renderReports(){
  const year=String($('reportYear').value||new Date().getFullYear());
  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -755,6 +845,7 @@ function outstandingTasksToDate(){
 function render(){
 populateSelectedMonth();
 renderReports();
+renderTargetTracker();
 const monthTasks=tasks.filter(t=>String(t.date||'').slice(0,7)===selectedMonthKey);
 $('totalTasks').textContent=monthTasks.length;
 $('pendingTotal').textContent=money(monthTasks.filter(t=>t.payment==='Pending').reduce((s,t)=>s+(Number(t.amount)||0),0));
