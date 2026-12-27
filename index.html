@@ -646,7 +646,18 @@ $('yearChartSwitch').addEventListener('click',e=>{
 });
 $('yearMonthButtons').addEventListener('click',e=>{
  const button=e.target.closest('button[data-month]');if(!button)return;
- const index=Number(button.dataset.month);selectedChartMonthIndex=index;renderReports();const year=String($('reportYear').value||new Date().getFullYear());
+ const index=Number(button.dataset.month);
+ const box=$('yearMonthDetail');
+ if(selectedChartMonthIndex===index){
+  selectedChartMonthIndex=null;
+  document.querySelectorAll('#yearMonthButtons button').forEach(b=>b.classList.remove('active'));
+  box.hidden=true;
+  renderReports();
+  return;
+ }
+ selectedChartMonthIndex=index;
+ renderReports();
+ const year=String($('reportYear').value||new Date().getFullYear());
  const key=year+'-'+String(index+1).padStart(2,'0');
  const monthTasks=tasks.filter(t=>String(t.date||'').slice(0,7)===key);
  const sales=monthTasks.reduce((sum,t)=>sum+(Number(t.amount)||0),0);
@@ -654,7 +665,7 @@ $('yearMonthButtons').addEventListener('click',e=>{
  const cash=tasks.filter(t=>t.payment==='Done'&&String(t.payment_date||'').slice(0,7)===key).reduce((sum,t)=>sum+(Number(t.amount)||0),0);
  document.querySelectorAll('#yearMonthButtons button').forEach(b=>b.classList.toggle('active',b===button));
  const label=button.textContent;
- const box=$('yearMonthDetail');box.hidden=false;
+ box.hidden=false;
  box.innerHTML='<strong>'+label+' '+year+'</strong><div class="month-task-count"><span>Bilangan Task</span><b>'+monthTasks.length+'</b></div><br>Sales: '+money(sales)+'<br>Blast Cost: '+money(cost)+'<br>Net Profit: '+money(sales-cost)+'<br>Cash Received: '+money(cash);
 });
 $('today').textContent=today.toLocaleDateString('en-MY',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
