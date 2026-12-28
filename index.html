@@ -420,6 +420,9 @@ body.signed-in .bottom-nav{display:flex}
 .nav-item{flex:1;max-width:220px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:#8f8794;font-size:10px;font-weight:800;letter-spacing:1px;border-radius:12px}
 .nav-icon{font-size:22px;line-height:1.1}
 .nav-item.active{color:#ff35bd}
+/* Target month field: keep the native month picker inside its panel on mobile */
+#targetPage .field.full{display:block;width:100%;min-width:0;max-width:100%;overflow:hidden}
+#targetMonth{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:54px;min-height:54px;margin:0;padding:0 12px;text-align:center;font:inherit;font-size:14px;border:1px solid #503746;border-radius:14px;background:#0e0c0e;color:var(--ink);color-scheme:dark}
 .target-panel h2{margin-bottom:16px}
 .target-input-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:13px 0}
 .target-save-message{font-size:11px;color:#91f0b9;margin-top:9px;min-height:15px}
