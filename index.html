@@ -422,7 +422,7 @@ body.signed-in .bottom-nav{display:flex}
 .nav-item.active{color:#ff35bd}
 /* Target month field: keep the native month picker inside its panel on mobile */
 #targetPage .field.full{display:block;width:100%;min-width:0;max-width:100%;overflow:hidden}
-#targetMonth{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:54px;min-height:54px;margin:0;padding:0 12px;text-align:center;font:inherit;font-size:14px;border:1px solid #503746;border-radius:14px;background:#0e0c0e;color:var(--ink);color-scheme:dark}
+#targetMonth{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:54px!important;min-height:54px!important;max-height:54px;margin:0;padding:0 12px!important;line-height:52px;text-align:center;font-family:inherit;font-size:14px;border:1px solid #503746;border-radius:14px;background:#0e0c0e;color:var(--ink);color-scheme:dark;overflow:hidden}
 .target-panel h2{margin-bottom:16px}
 .target-input-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:13px 0}
 .target-save-message{font-size:11px;color:#91f0b9;margin-top:9px;min-height:15px}
@@ -591,6 +591,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
    <div class="field"><label for="salesTargetInput">SALES TARGET (RM)</label><input id="salesTargetInput" type="number" min="0" step="0.01" placeholder="e.g. 5000"></div>
    <div class="field"><label for="taskTargetInput">TASK TARGET</label><input id="taskTargetInput" type="number" min="0" step="1" placeholder="e.g. 100"></div>
   </div>
+  <button type="button" class="secondary" id="copyPreviousTargetBtn" style="width:100%;margin-top:2px">↶ Copy previous month target</button>
   <button type="button" class="primary" id="saveTargetBtn">Save monthly target</button>
   <div id="targetSaveMessage" class="target-save-message" aria-live="polite"></div>
  </section>
@@ -690,6 +691,18 @@ populateSelectedMonth();
 $('selectedMonth').addEventListener('change',()=>{selectedMonthKey=$('selectedMonth').value;outstandingView=false;filter='All';document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x.dataset.filter==='All'));render()});
 $('targetMonth').value=localDate.slice(0,7);
 $('targetMonth').addEventListener('change',()=>{ $('targetSaveMessage').textContent='';renderTargetTracker(); });
+$('copyPreviousTargetBtn').addEventListener('click',()=>{
+ const month=$('targetMonth').value;
+ if(!month){$('targetSaveMessage').textContent='Choose a month first.';return}
+ const [year,mon]=month.split('-').map(Number);
+ const previous=new Date(year,mon-2,1);
+ const previousKey=previous.getFullYear()+'-'+String(previous.getMonth()+1).padStart(2,'0');
+ const previousTarget=monthlyTargets[previousKey];
+ if(!previousTarget){$('targetSaveMessage').textContent='No saved target found for the previous month.';return}
+ $('salesTargetInput').value=previousTarget.sales??'';
+ $('taskTargetInput').value=previousTarget.tasks??'';
+ $('targetSaveMessage').textContent='Previous month target copied. Tap Save monthly target to keep it.';
+});
 $('saveTargetBtn').addEventListener('click',async()=>{
  if(!currentUser){$('targetSaveMessage').textContent='Please sign in first.';return}
  const month=$('targetMonth').value;if(!month){$('targetSaveMessage').textContent='Choose a month first.';return}
