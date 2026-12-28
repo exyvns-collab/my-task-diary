@@ -506,6 +506,20 @@ body:not(.signed-in) #bottomNav{display:none!important}
 .year-total-grid strong{font-size:14px;color:#ff65c9;overflow-wrap:anywhere}
 #yearlyReports>.report-note{margin:12px 19px 18px}
 
+/* Daily Performance Report: align all inner content with the panel's horizontal padding */
+#dailyPerformanceReport>#dailyReportMonth,
+#dailyPerformanceReport>#dailyPerformanceSummary,
+#dailyPerformanceReport>.daily-table-wrap,
+#dailyPerformanceReport>.report-note{
+  width:auto;
+  max-width:none;
+  margin-left:19px;
+  margin-right:19px;
+}
+#dailyPerformanceReport>#dailyReportMonth{margin-bottom:16px}
+#dailyPerformanceReport>#dailyPerformanceSummary{margin-top:0;margin-bottom:13px}
+#dailyPerformanceReport>.daily-table-wrap{margin-top:14px}
+#dailyPerformanceReport>.report-note{margin-top:12px;margin-bottom:18px}
 /* Daily report table: fit the phone viewport without horizontal scrolling */
 .daily-table-wrap{
   width:100%;
