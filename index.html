@@ -58,6 +58,14 @@ button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transpar
 .action.delete{color:#ffd1d1;background:#54202c}
 .report-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.report-box{background:#21101c;border:1px solid #713056;border-radius:13px;padding:13px;min-width:0}.report-box span{display:block;font-size:10px;color:#d8b9ce;line-height:1.4}.report-box strong{display:block;font-size:16px;color:#ff55c7;margin-top:6px;overflow-wrap:anywhere}.report-note{font-size:10px;color:#bdaeba;line-height:1.5;margin:12px 2px 0}.empty{text-align:center;padding:36px 16px;color:var(--muted);background:#171317;border:1px dashed #8b1b69;border-radius:17px;font-size:12px;line-height:1.5}
 .empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:6px}
+.daily-table-wrap{width:100%;overflow-x:auto;margin-top:14px;border:1px solid #49203c;border-radius:12px}
+.daily-table{width:100%;border-collapse:collapse;min-width:440px;font-size:11px}
+.daily-table th,.daily-table td{padding:11px 9px;text-align:right;border-bottom:1px solid #3b2635;white-space:nowrap}
+.daily-table th:first-child,.daily-table td:first-child{text-align:left}
+.daily-table th{color:#e8b8d8;background:#21101c;font-weight:800}
+.daily-table td{color:#f7eaf3}
+.daily-table tbody tr:last-child td{border-bottom:0}
+.daily-table .daily-empty{text-align:center;color:var(--muted);padding:18px}
 @media(max-width:480px){body{padding:21px 13px 36px}.top{margin-bottom:18px}.top h1{font-size:26px}.stats{gap:7px}.stat{padding:12px 9px;border-radius:15px}.stat span{font-size:9px;min-height:25px}.stat strong{font-size:clamp(12px,3.4vw,16px)}.stat small{font-size:9px}.panel{padding:15px;border-radius:16px}.formgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.field{min-width:0;overflow:hidden}input,select{min-width:0;max-width:100%;width:100%;padding-left:9px;padding-right:9px;font-size:13px}input[type="date"]{display:block;min-width:0;width:100%;max-width:100%;font-size:12px;letter-spacing:-.3px}.task{padding:14px;border-radius:15px}.taskbottom{align-items:flex-start}.taskbottom>.actions:last-child{margin-left:auto}}
 @media(max-width:360px){.top h1{font-size:23px}.today{font-size:10px;padding:8px}.taskbottom{display:block}.taskbottom>.actions:last-child{margin:8px 0 0}}
 
@@ -554,6 +562,19 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <div id="taskList"></div>
 </section>
 <section class="page" id="reportPage">
+<details class="panel collapsible-panel" id="dailyPerformanceReport">
+<summary class="panel-dropdown-title"><span>📊 Daily Performance Report</span><span class="dropdown-chevron" aria-hidden="true"></span></summary>
+<div class="field full yearly-year-field"><label for="dailyReportMonth">REPORT MONTH</label><select id="dailyReportMonth" aria-label="Daily report month"></select></div>
+<div class="report-grid" id="dailyPerformanceSummary">
+<div class="report-box"><span>Submitted Tasks</span><strong id="dailyTotalTasks">0</strong></div>
+<div class="report-box"><span>Sales from Submitted Tasks</span><strong id="dailyTotalSales">RM0.00</strong></div>
+<div class="report-box"><span>Average per Task</span><strong id="dailyAverage">RM0.00</strong></div>
+<div class="report-box"><span>Cash Received This Month</span><strong id="dailyCashReceived">RM0.00</strong></div>
+<div class="report-box"><span>Pending Payment (Submitted)</span><strong id="dailyPendingPayment">RM0.00</strong></div>
+</div>
+<div class="daily-table-wrap"><table class="daily-table"><thead><tr><th>Date</th><th>Submitted</th><th>Sales</th><th>Cash received*</th></tr></thead><tbody id="dailyPerformanceRows"><tr><td colspan="4">No activity yet.</td></tr></tbody></table></div>
+<p class="report-note">Sales and submitted task counts use Task Date and include only tasks marked Submitted. Cash received uses Payment Received Date, even if the task was completed in an earlier month. Pending payment shows submitted tasks that are still unpaid.</p>
+</details>
 <details class="panel collapsible-panel" id="yearlyReports">
 <summary class="panel-dropdown-title"><span>📅 Yearly Report</span><span class="dropdown-chevron" aria-hidden="true"></span></summary>
 <div class="field full yearly-year-field"><label for="reportYear">REPORT YEAR</label><input id="reportYear" type="number" min="2000" max="2100" step="1"></div>
@@ -845,6 +866,52 @@ function renderTargetTracker(){
  $('targetTasksRemaining').textContent=taskGoal>submitted?(taskGoal-submitted)+' tasks remaining':taskGoal?'Target met / exceeded':'—';
  $('targetTasksStatus').textContent=taskGoal?(submitted>=taskGoal?'🎉 Task target achieved!':(taskGoal-submitted)+' more submitted tasks needed'):'Set a task target above';
 }
+function renderDailyPerformance(){
+ const select=$('dailyReportMonth');if(!select)return;
+ const current=localDate.slice(0,7);
+ if(!select.options.length){
+  const start=new Date();start.setDate(1);start.setMonth(start.getMonth()-11);
+  for(let i=0;i<12;i++){
+   const d=new Date(start.getFullYear(),start.getMonth()+i,1);
+   const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+   const option=document.createElement('option');option.value=key;
+   option.textContent=d.toLocaleDateString('en-MY',{month:'long',year:'numeric'});select.append(option);
+  }
+  select.value=current;
+ }
+ const key=select.value||current;
+ const submitted=tasks.filter(t=>t.status==='Submit'&&String(t.date||'').slice(0,7)===key);
+ const sales=submitted.reduce((sum,t)=>sum+(Number(t.amount)||0),0);
+ const pending=submitted.filter(t=>t.payment!=='Done').reduce((sum,t)=>sum+(Number(t.amount)||0),0);
+ const cashRows=tasks.filter(t=>t.payment==='Done'&&String(t.payment_date||'').slice(0,7)===key);
+ const cash=cashRows.reduce((sum,t)=>sum+(Number(t.amount)||0),0);
+ $('dailyTotalTasks').textContent=String(submitted.length);
+ $('dailyTotalSales').textContent=money(sales);
+ $('dailyAverage').textContent=money(submitted.length?sales/submitted.length:0);
+ $('dailyCashReceived').textContent=money(cash);
+ $('dailyPendingPayment').textContent=money(pending);
+ const byDate={};
+ submitted.forEach(t=>{
+  const date=String(t.date||'');if(!date)return;
+  if(!byDate[date])byDate[date]={count:0,sales:0,cash:0};
+  byDate[date].count++;byDate[date].sales+=Number(t.amount)||0;
+ });
+ cashRows.forEach(t=>{
+  const date=String(t.payment_date||'');if(!date)return;
+  if(!byDate[date])byDate[date]={count:0,sales:0,cash:0};
+  byDate[date].cash+=Number(t.amount)||0;
+ });
+ const dates=Object.keys(byDate).sort((a,b)=>b.localeCompare(a));
+ const body=$('dailyPerformanceRows');
+ if(!dates.length){body.innerHTML='<tr><td class="daily-empty" colspan="4">No submitted tasks or payments received this month.</td></tr>';return}
+ body.innerHTML='';
+ dates.forEach(date=>{
+  const row=byDate[date];const tr=document.createElement('tr');
+  const cells=[new Date(date+'T00:00:00').toLocaleDateString('en-MY',{day:'numeric',month:'short'}),String(row.count),money(row.sales),money(row.cash)];
+  cells.forEach((value,i)=>{const td=document.createElement('td');td.textContent=value;tr.append(td)});
+  body.append(tr);
+ });
+}
 function renderReports(){
  const year=String($('reportYear').value||new Date().getFullYear());
  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -889,6 +956,7 @@ function outstandingTasksToDate(){
 }
 function render(){
 populateSelectedMonth();
+renderDailyPerformance();
 renderReports();
 renderTargetTracker();
 const monthTasks=tasks.filter(t=>String(t.date||'').slice(0,7)===selectedMonthKey);
@@ -951,6 +1019,7 @@ cache();resetForm();render();setMessage('Saving to cloud…');
 try{await syncTask(saved);setMessage('Synced · '+currentUser.email)}catch(err){setMessage('Saved on this device; cloud sync failed: '+err.message)}
 });
 $('cancelBtn').addEventListener('click',resetForm);
+$('dailyReportMonth').addEventListener('change',renderDailyPerformance);
 $('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;outstandingView=false;filter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render()});
 function showOutstandingPayments(){outstandingView=true;document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));render();$('taskCount').textContent=shownOutstandingCount()+' outstanding task'+(shownOutstandingCount()===1?'':'s');$('taskList').scrollIntoView({behavior:'smooth',block:'start'});}
 function shownOutstandingCount(){return outstandingTasksToDate().length;}
