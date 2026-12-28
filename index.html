@@ -506,6 +506,31 @@ body:not(.signed-in) #bottomNav{display:none!important}
 .year-total-grid strong{font-size:14px;color:#ff65c9;overflow-wrap:anywhere}
 #yearlyReports>.report-note{margin:12px 19px 18px}
 
+/* Unpaid payment report: keep the same inset and soft dashboard styling */
+#unpaidPaymentReport>#unpaidPaymentSummary{
+  width:calc(100% - 38px);
+  max-width:calc(100% - 38px);
+  margin:0 19px 13px;
+  gap:10px;
+}
+#unpaidPaymentReport>#unpaidPaymentSummary .report-box{
+  background:#171317;border:1px solid #3b2635;border-radius:16px;padding:15px 13px;
+  box-shadow:0 8px 22px rgba(0,0,0,.16);
+}
+#unpaidPaymentReport>#unpaidPaymentSummary .report-box span{color:#bdaeba;font-size:10px;font-weight:650;line-height:1.4}
+#unpaidPaymentReport>#unpaidPaymentSummary .report-box strong{color:#ff4fc4;font-size:clamp(14px,3.6vw,20px);letter-spacing:-.4px}
+#unpaidPaymentReport>.daily-table-wrap{
+  width:calc(100% - 38px);max-width:calc(100% - 38px);margin:14px 19px 0;
+  border-color:#3b2635;border-radius:14px;
+}
+#unpaidPaymentReport>.report-note{width:calc(100% - 38px);max-width:calc(100% - 38px);margin:12px 19px 18px}
+#unpaidPaymentReport .unpaid-table th:first-child,#unpaidPaymentReport .unpaid-table td:first-child{width:19%}
+#unpaidPaymentReport .unpaid-table th:nth-child(2),#unpaidPaymentReport .unpaid-table td:nth-child(2){width:37%;text-align:left}
+#unpaidPaymentReport .unpaid-table th:nth-child(3),#unpaidPaymentReport .unpaid-table td:nth-child(3){width:20%;text-align:center}
+#unpaidPaymentReport .unpaid-table th:nth-child(4),#unpaidPaymentReport .unpaid-table td:nth-child(4){width:24%;text-align:right}
+#unpaidPaymentReport .unpaid-task-name{display:block;font-weight:750;color:#fff7fc}
+#unpaidPaymentReport .unpaid-task-pic{display:block;color:#bdaeba;font-size:9px;margin-top:3px}
+#unpaidPaymentReport .unpaid-status{display:inline-block;padding:4px 6px;border-radius:99px;background:#3c2b12;color:#ffd37c;font-size:9px;font-weight:750}
 /* Daily Performance Report: match the comfortable inset and softer palette of the Task page */
 #dailyPerformanceReport>.panel-dropdown-title{padding-left:19px;padding-right:19px}
 #dailyPerformanceReport>#dailyReportMonth{
@@ -663,6 +688,16 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 </div>
 <div class="daily-table-wrap"><table class="daily-table"><thead><tr><th>Date</th><th>Submitted</th><th>Sales</th><th>Cash received*</th></tr></thead><tbody id="dailyPerformanceRows"><tr><td colspan="4">No activity yet.</td></tr></tbody></table></div>
 <p class="report-note">Sales and submitted task counts use Task Date and include only tasks marked Submitted. Cash received uses Payment Received Date, even if the task was completed in an earlier month. Pending payment shows submitted tasks that are still unpaid.</p>
+</details>
+<details class="panel collapsible-panel" id="unpaidPaymentReport">
+<summary class="panel-dropdown-title"><span>💰 Unpaid / Pending Payment Report</span><span class="dropdown-chevron" aria-hidden="true"></span></summary>
+<div class="field full yearly-year-field" style="margin:0 19px 16px"><label for="unpaidReportMonth">REPORT MONTH</label><select id="unpaidReportMonth" aria-label="Unpaid payment report month"></select></div>
+<div class="report-grid" id="unpaidPaymentSummary">
+<div class="report-box"><span>Unpaid Tasks</span><strong id="unpaidTaskCount">0</strong></div>
+<div class="report-box"><span>Total Pending Payment</span><strong id="unpaidTotalAmount">RM0.00</strong></div>
+</div>
+<div class="daily-table-wrap"><table class="daily-table unpaid-table"><thead><tr><th>Date</th><th>Task / PIC</th><th>Task Status</th><th>Amount</th></tr></thead><tbody id="unpaidPaymentRows"><tr><td class="daily-empty" colspan="4">No unpaid tasks.</td></tr></tbody></table></div>
+<p class="report-note">Includes all tasks with Payment Status set to Pending, whether submitted or not. The selected month is based on Task Date. Mark a task as Paid in the TASK page to remove it from this report.</p>
 </details>
 <details class="panel collapsible-panel" id="yearlyReports">
 <summary class="panel-dropdown-title"><span>📅 Yearly Report</span><span class="dropdown-chevron" aria-hidden="true"></span></summary>
@@ -1001,6 +1036,38 @@ function renderDailyPerformance(){
   body.append(tr);
  });
 }
+function renderUnpaidPaymentReport(){
+ const select=$('unpaidReportMonth');if(!select)return;
+ const current=localDate.slice(0,7);
+ if(!select.options.length){
+  const start=new Date();start.setDate(1);start.setMonth(start.getMonth()-11);
+  for(let i=0;i<12;i++){
+   const d=new Date(start.getFullYear(),start.getMonth()+i,1);
+   const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+   const option=document.createElement('option');option.value=key;
+   option.textContent=d.toLocaleDateString('en-MY',{month:'long',year:'numeric'});select.append(option);
+  }
+  select.value=current;
+ }
+ const key=select.value||current;
+ const unpaid=tasks.filter(t=>String(t.date||'').slice(0,7)===key&&t.payment!=='Done').sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(Number(b.created)||0)-(Number(a.created)||0));
+ const total=unpaid.reduce((sum,t)=>sum+(Number(t.amount)||0),0);
+ $('unpaidTaskCount').textContent=String(unpaid.length);
+ $('unpaidTotalAmount').textContent=money(total);
+ const body=$('unpaidPaymentRows');body.innerHTML='';
+ if(!unpaid.length){
+  body.innerHTML='<tr><td class="daily-empty" colspan="4">No unpaid tasks for this month. 🌷</td></tr>';
+  return;
+ }
+ unpaid.forEach(t=>{
+  const tr=document.createElement('tr');
+  const date=document.createElement('td');date.textContent=t.date?new Date(t.date+'T00:00:00').toLocaleDateString('en-MY',{day:'numeric',month:'short'}):'—';
+  const task=document.createElement('td');const name=document.createElement('span');name.className='unpaid-task-name';name.textContent=t.task||'Untitled task';const pic=document.createElement('span');pic.className='unpaid-task-pic';pic.textContent='PIC: '+(t.pic||'—');task.append(name,pic);
+  const status=document.createElement('td');const badge=document.createElement('span');badge.className='unpaid-status';badge.textContent=t.status==='Submit'?'Submitted':'Pending';status.append(badge);
+  const amount=document.createElement('td');amount.textContent=money(t.amount);
+  tr.append(date,task,status,amount);body.append(tr);
+ });
+}
 function renderReports(){
  const year=String($('reportYear').value||new Date().getFullYear());
  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1046,6 +1113,7 @@ function outstandingTasksToDate(){
 function render(){
 populateSelectedMonth();
 renderDailyPerformance();
+renderUnpaidPaymentReport();
 renderReports();
 renderTargetTracker();
 const monthTasks=tasks.filter(t=>String(t.date||'').slice(0,7)===selectedMonthKey);
@@ -1109,6 +1177,7 @@ try{await syncTask(saved);setMessage('Synced · '+currentUser.email)}catch(err){
 });
 $('cancelBtn').addEventListener('click',resetForm);
 $('dailyReportMonth').addEventListener('change',renderDailyPerformance);
+$('unpaidReportMonth').addEventListener('change',renderUnpaidPaymentReport);
 $('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;outstandingView=false;filter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render()});
 function showOutstandingPayments(){outstandingView=true;document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));render();$('taskCount').textContent=shownOutstandingCount()+' outstanding task'+(shownOutstandingCount()===1?'':'s');$('taskList').scrollIntoView({behavior:'smooth',block:'start'});}
 function shownOutstandingCount(){return outstandingTasksToDate().length;}
