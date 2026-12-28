@@ -505,6 +505,51 @@ body:not(.signed-in) #bottomNav{display:none!important}
 .year-total-grid span{font-size:10px;color:#d9b7cc;line-height:1.3}
 .year-total-grid strong{font-size:14px;color:#ff65c9;overflow-wrap:anywhere}
 #yearlyReports>.report-note{margin:12px 19px 18px}
+
+/* Daily report table: fit the phone viewport without horizontal scrolling */
+.daily-table-wrap{
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  overflow:hidden;
+}
+.daily-table{
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  table-layout:fixed;
+  border-collapse:collapse;
+  font-size:10px;
+}
+.daily-table th,
+.daily-table td{
+  padding:10px 4px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  text-align:right;
+  line-height:1.35;
+}
+.daily-table th:first-child,
+.daily-table td:first-child{
+  text-align:left;
+  width:20%;
+}
+.daily-table th:nth-child(2),
+.daily-table td:nth-child(2){width:17%}
+.daily-table th:nth-child(3),
+.daily-table td:nth-child(3){width:28%}
+.daily-table th:nth-child(4),
+.daily-table td:nth-child(4){width:35%}
+.daily-table td:nth-child(2),
+.daily-table td:nth-child(3),
+.daily-table td:nth-child(4){font-variant-numeric:tabular-nums}
+@media(max-width:480px){
+  .daily-table{font-size:9px}
+  .daily-table th,.daily-table td{padding:9px 3px}
+  .daily-table th:nth-child(4){font-size:8px}
+}
+
 </style>
 <style>
 .auth-panel{background:#171317;border:1px solid #a51b75;border-radius:18px;padding:18px;margin:0 0 18px;box-shadow:var(--shadow)}
