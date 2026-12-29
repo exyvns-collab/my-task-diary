@@ -457,7 +457,12 @@ body.signed-in .bottom-nav{display:flex}
 .target-chart-legend .legend-achieved{background:#ff4fc4}
 .target-chart-block{margin-top:14px;padding:12px;border:1px solid #3b2635;border-radius:14px;background:#171317}
 .target-chart-block h3{font-size:13px;margin:0 0 8px;color:#f5d9eb}
-.target-chart-wrap{position:relative;height:190px;width:100%}
+.target-chart-wrap{position:relative;height:245px;width:100%}
+.target-chart-switch{margin:10px 0 14px}
+.target-chart-switch button{flex:1;min-width:0;padding:9px 12px;font-size:11px}
+.target-chart-legend{margin:8px 0 12px}
+#targetMonthlyChart{width:100%!important}
+
 
 #targetPage{padding-bottom:calc(180px + env(safe-area-inset-bottom))}
 @media(max-width:390px){.target-input-grid{grid-template-columns:1fr}}
@@ -767,9 +772,10 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
  <section class="panel target-panel target-chart-panel">
   <h2>📊 Target vs Achieved</h2>
   <p class="target-note">Compare your monthly target with actual achievement.</p>
+  <div class="year-chart-switch target-chart-switch" id="targetChartSwitch"><button type="button" class="active" data-target-mode="sales">Sales (RM)</button><button type="button" data-target-mode="tasks">Tasks</button></div>
   <div class="target-chart-legend"><span><i class="legend-target"></i>Target</span><span><i class="legend-achieved"></i>Achieved</span></div>
-  <div class="target-chart-block"><h3>Sales (RM)</h3><div class="target-chart-wrap"><canvas id="targetSalesChart" aria-label="Sales target compared with sales achieved"></canvas></div></div>
-  <div class="target-chart-block"><h3>Submitted Tasks</h3><div class="target-chart-wrap"><canvas id="targetTasksChart" aria-label="Task target compared with submitted tasks"></canvas></div></div>
+  <div class="target-chart-block"><div class="target-chart-wrap"><canvas id="targetMonthlyChart" aria-label="Monthly target and achievement from January to December"></canvas></div></div>
+  <p class="target-note" id="targetChartYearNote">January – December monthly comparison.</p>
  </section>
 </section>
 </main>
@@ -867,6 +873,12 @@ function populateTargetMonths(){
  if(!select.value)select.value=localDate.slice(0,7);
 }
 populateTargetMonths();
+$('targetChartSwitch').addEventListener('click',e=>{
+ const button=e.target.closest('button[data-target-mode]');if(!button)return;
+ targetChartMode=button.dataset.targetMode;
+ document.querySelectorAll('#targetChartSwitch button').forEach(b=>b.classList.toggle('active',b===button));
+ updateTargetCharts();
+});
 $('targetMonth').addEventListener('change',()=>{
  const month=$('targetMonth').value;
  const [year,mon]=month.split('-').map(Number);
@@ -983,16 +995,57 @@ try{const {data,error}=await db.from('tasks').select('*').eq('user_id',currentUs
 }
 let yearReportChart=null;
 let selectedChartMonthIndex=null;
-let targetSalesChart=null,targetTasksChart=null;
-function updateTargetCharts(salesGoal,salesAchieved,taskGoal,taskAchieved){
+let targetMonthlyChart=null;
+let targetChartMode='sales';
+const targetValueLabelsPlugin={
+ id:'targetValueLabels',
+ afterDatasetsDraw(chart){
+  const {ctx}=chart;ctx.save();ctx.textAlign='center';ctx.textBaseline='bottom';
+  chart.data.datasets.forEach((dataset,index)=>{
+   const meta=chart.getDatasetMeta(index);
+   meta.data.forEach((bar,i)=>{
+    const value=Number(dataset.data[i])||0;
+    if(value===0)return;
+    const label=targetChartMode==='sales'?'RM'+value.toLocaleString('en-MY',{maximumFractionDigits:0}):String(value);
+    ctx.font='600 9px -apple-system,BlinkMacSystemFont,sans-serif';
+    ctx.fillStyle=index===0?'#cbb5c5':'#ff8bd5';
+    ctx.fillText(label,bar.x,bar.y-4);
+   });
+  });
+  ctx.restore();
+ }
+};
+function updateTargetCharts(){
  if(typeof Chart==='undefined')return;
- const common={responsive:true,maintainAspectRatio:false,animation:{duration:250},plugins:{legend:{display:false},tooltip:{backgroundColor:'#21101c',titleColor:'#fff7fc',bodyColor:'#fff7fc',borderColor:'#713056',borderWidth:1}},scales:{x:{grid:{display:false},ticks:{color:'#bdaeba',font:{size:10}}},y:{beginAtZero:true,grid:{color:'rgba(189,174,186,.12)'},ticks:{color:'#bdaeba',font:{size:10},precision:0}}}};
- const salesData={labels:['Monthly'],datasets:[{label:'Target',data:[salesGoal],backgroundColor:'#76536b',borderRadius:7,barThickness:28},{label:'Achieved',data:[salesAchieved],backgroundColor:'#ff4fc4',borderRadius:7,barThickness:28}]};
- const taskData={labels:['Monthly'],datasets:[{label:'Target',data:[taskGoal],backgroundColor:'#76536b',borderRadius:7,barThickness:28},{label:'Achieved',data:[taskAchieved],backgroundColor:'#ff4fc4',borderRadius:7,barThickness:28}]};
- if(targetSalesChart){targetSalesChart.data=salesData;targetSalesChart.options=common;targetSalesChart.update();}
- else targetSalesChart=new Chart($('targetSalesChart'),{type:'bar',data:salesData,options:common});
- if(targetTasksChart){targetTasksChart.data=taskData;targetTasksChart.options=common;targetTasksChart.update();}
- else targetTasksChart=new Chart($('targetTasksChart'),{type:'bar',data:taskData,options:common});
+ const year=Number(($('targetMonth').value||localDate.slice(0,7)).slice(0,4));
+ const labels=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ const goals=[],achievements=[];
+ for(let m=1;m<=12;m++){
+  const key=year+'-'+String(m).padStart(2,'0');
+  const saved=monthlyTargets[key]||{};
+  const monthRows=tasks.filter(t=>String(t.date||'').slice(0,7)===key);
+  goals.push(targetChartMode==='sales'?(Number(saved.sales)||0):(Number(saved.tasks)||0));
+  achievements.push(targetChartMode==='sales'
+   ?monthRows.reduce((sum,t)=>sum+(Number(t.amount)||0),0)
+   :monthRows.filter(t=>t.status==='Submit').length);
+ }
+ const unit=targetChartMode==='sales'?'RM':'tasks';
+ const data={labels,datasets:[
+  {label:'Target',data:goals,backgroundColor:'rgba(118,83,107,.88)',borderColor:'#9a718d',borderWidth:1,borderRadius:5,barPercentage:.78,categoryPercentage:.72},
+  {label:'Achieved',data:achievements,backgroundColor:'rgba(255,79,196,.88)',borderColor:'#ff9cda',borderWidth:1,borderRadius:5,barPercentage:.78,categoryPercentage:.72}
+ ]};
+ const options={
+  responsive:true,maintainAspectRatio:false,animation:{duration:250},
+  layout:{padding:{top:22,left:3,right:3,bottom:0}},
+  plugins:{legend:{display:false},tooltip:{backgroundColor:'#21101c',titleColor:'#fff7fc',bodyColor:'#fff7fc',borderColor:'#713056',borderWidth:1,callbacks:{label:c=>c.dataset.label+': '+(targetChartMode==='sales'?money(c.parsed.y):c.parsed.y+' tasks')}}},
+  scales:{
+   x:{grid:{display:false},ticks:{color:'#bdaeba',font:{size:10,weight:'600'},maxRotation:0}},
+   y:{beginAtZero:true,grace:'18%',grid:{color:'rgba(189,174,186,.12)'},ticks:{color:'#bdaeba',font:{size:9},maxTicksLimit:5,callback:v=>targetChartMode==='sales'?(v>=1000?'RM'+(v/1000)+'k':'RM'+v):v}}
+  }
+ };
+ if(targetMonthlyChart){targetMonthlyChart.data=data;targetMonthlyChart.options=options;targetMonthlyChart.update();}
+ else targetMonthlyChart=new Chart($('targetMonthlyChart'),{type:'bar',data,options,plugins:[targetValueLabelsPlugin]});
+ $('targetChartYearNote').textContent=year+' · January to December · '+(targetChartMode==='sales'?'Sales in RM':'Submitted task count');
 }
 function renderTargetTracker(){
  const month=$('targetMonth');if(!month)return;
@@ -1016,7 +1069,7 @@ function renderTargetTracker(){
  $('targetTasksPercent').textContent=taskGoal?taskPct+'% achieved':'Target not set';
  $('targetTasksRemaining').textContent=taskGoal>submitted?(taskGoal-submitted)+' tasks remaining':taskGoal?'Target met / exceeded':'—';
  $('targetTasksStatus').textContent=taskGoal?(submitted>=taskGoal?'🎉 Task target achieved!':(taskGoal-submitted)+' more submitted tasks needed'):'Set a task target above';
- updateTargetCharts(salesGoal,sales,taskGoal,submitted);
+ updateTargetCharts();
 }
 function renderDailyPerformance(){
  const select=$('dailyReportMonth');if(!select)return;
