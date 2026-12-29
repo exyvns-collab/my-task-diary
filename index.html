@@ -449,6 +449,16 @@ body.signed-in .bottom-nav{display:flex}
 .target-foot{display:flex;justify-content:space-between;gap:8px}
 .target-status{font-size:11px;font-weight:750;color:#ffbd59;margin-top:12px}
 .target-note{font-size:10px;line-height:1.5;color:var(--muted);margin:13px 0 0}
+.target-chart-panel>.target-note{margin:0 0 12px}
+.target-chart-legend{display:flex;justify-content:center;gap:20px;margin:8px 0 17px;color:var(--muted);font-size:11px}
+.target-chart-legend span{display:flex;align-items:center;gap:7px}
+.target-chart-legend i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.target-chart-legend .legend-target{background:#76536b}
+.target-chart-legend .legend-achieved{background:#ff4fc4}
+.target-chart-block{margin-top:14px;padding:12px;border:1px solid #3b2635;border-radius:14px;background:#171317}
+.target-chart-block h3{font-size:13px;margin:0 0 8px;color:#f5d9eb}
+.target-chart-wrap{position:relative;height:190px;width:100%}
+
 #targetPage{padding-bottom:calc(180px + env(safe-area-inset-bottom))}
 @media(max-width:390px){.target-input-grid{grid-template-columns:1fr}}
 .report-accordion{background:#21101c;border:1px solid #713056;border-radius:14px;margin:10px 0;padding:0 13px;overflow:hidden}
@@ -754,6 +764,13 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
   <div class="target-status" id="targetTasksStatus">Target not set</div>
   <p class="target-note">Only tasks marked Submitted are counted, based on the task date.</p>
  </section>
+ <section class="panel target-panel target-chart-panel">
+  <h2>📊 Target vs Achieved</h2>
+  <p class="target-note">Compare your monthly target with actual achievement.</p>
+  <div class="target-chart-legend"><span><i class="legend-target"></i>Target</span><span><i class="legend-achieved"></i>Achieved</span></div>
+  <div class="target-chart-block"><h3>Sales (RM)</h3><div class="target-chart-wrap"><canvas id="targetSalesChart" aria-label="Sales target compared with sales achieved"></canvas></div></div>
+  <div class="target-chart-block"><h3>Submitted Tasks</h3><div class="target-chart-wrap"><canvas id="targetTasksChart" aria-label="Task target compared with submitted tasks"></canvas></div></div>
+ </section>
 </section>
 </main>
 <div id="taskDetailModal" class="task-detail-modal" hidden>
@@ -966,6 +983,17 @@ try{const {data,error}=await db.from('tasks').select('*').eq('user_id',currentUs
 }
 let yearReportChart=null;
 let selectedChartMonthIndex=null;
+let targetSalesChart=null,targetTasksChart=null;
+function updateTargetCharts(salesGoal,salesAchieved,taskGoal,taskAchieved){
+ if(typeof Chart==='undefined')return;
+ const common={responsive:true,maintainAspectRatio:false,animation:{duration:250},plugins:{legend:{display:false},tooltip:{backgroundColor:'#21101c',titleColor:'#fff7fc',bodyColor:'#fff7fc',borderColor:'#713056',borderWidth:1}},scales:{x:{grid:{display:false},ticks:{color:'#bdaeba',font:{size:10}}},y:{beginAtZero:true,grid:{color:'rgba(189,174,186,.12)'},ticks:{color:'#bdaeba',font:{size:10},precision:0}}}};
+ const salesData={labels:['Monthly'],datasets:[{label:'Target',data:[salesGoal],backgroundColor:'#76536b',borderRadius:7,barThickness:28},{label:'Achieved',data:[salesAchieved],backgroundColor:'#ff4fc4',borderRadius:7,barThickness:28}]};
+ const taskData={labels:['Monthly'],datasets:[{label:'Target',data:[taskGoal],backgroundColor:'#76536b',borderRadius:7,barThickness:28},{label:'Achieved',data:[taskAchieved],backgroundColor:'#ff4fc4',borderRadius:7,barThickness:28}]};
+ if(targetSalesChart){targetSalesChart.data=salesData;targetSalesChart.options=common;targetSalesChart.update();}
+ else targetSalesChart=new Chart($('targetSalesChart'),{type:'bar',data:salesData,options:common});
+ if(targetTasksChart){targetTasksChart.data=taskData;targetTasksChart.options=common;targetTasksChart.update();}
+ else targetTasksChart=new Chart($('targetTasksChart'),{type:'bar',data:taskData,options:common});
+}
 function renderTargetTracker(){
  const month=$('targetMonth');if(!month)return;
  const key=month.value||localDate.slice(0,7);
@@ -988,6 +1016,7 @@ function renderTargetTracker(){
  $('targetTasksPercent').textContent=taskGoal?taskPct+'% achieved':'Target not set';
  $('targetTasksRemaining').textContent=taskGoal>submitted?(taskGoal-submitted)+' tasks remaining':taskGoal?'Target met / exceeded':'—';
  $('targetTasksStatus').textContent=taskGoal?(submitted>=taskGoal?'🎉 Task target achieved!':(taskGoal-submitted)+' more submitted tasks needed'):'Set a task target above';
+ updateTargetCharts(salesGoal,sales,taskGoal,submitted);
 }
 function renderDailyPerformance(){
  const select=$('dailyReportMonth');if(!select)return;
