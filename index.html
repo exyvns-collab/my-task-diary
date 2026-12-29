@@ -1000,16 +1000,22 @@ let targetChartMode='sales';
 const targetValueLabelsPlugin={
  id:'targetValueLabels',
  afterDatasetsDraw(chart){
-  const {ctx}=chart;ctx.save();ctx.textAlign='center';ctx.textBaseline='bottom';
+  const {ctx,chartArea}=chart;ctx.save();ctx.textAlign='center';ctx.textBaseline='bottom';
   chart.data.datasets.forEach((dataset,index)=>{
    const meta=chart.getDatasetMeta(index);
    meta.data.forEach((bar,i)=>{
     const value=Number(dataset.data[i])||0;
     if(value===0)return;
-    const label=targetChartMode==='sales'?'RM'+value.toLocaleString('en-MY',{maximumFractionDigits:0}):String(value);
-    ctx.font='600 9px -apple-system,BlinkMacSystemFont,sans-serif';
-    ctx.fillStyle=index===0?'#cbb5c5':'#ff8bd5';
-    ctx.fillText(label,bar.x,bar.y-4);
+    let label;
+    if(targetChartMode==='sales'){
+     label=value>=1000?'RM'+(value/1000).toLocaleString('en-MY',{maximumFractionDigits:1})+'k':'RM'+Math.round(value).toLocaleString('en-MY');
+    }else label=String(Math.round(value));
+    ctx.font='700 8px -apple-system,BlinkMacSystemFont,sans-serif';
+    ctx.fillStyle=index===0?'#d8c4d2':'#ff8bd5';
+    const width=ctx.measureText(label).width;
+    const offset=index===0?-7:7;
+    const x=Math.max(chartArea.left+width/2+2,Math.min(chartArea.right-width/2-2,bar.x+offset));
+    ctx.fillText(label,x,Math.max(chartArea.top+11,bar.y-5));
    });
   });
   ctx.restore();
@@ -1036,10 +1042,10 @@ function updateTargetCharts(){
  ]};
  const options={
   responsive:true,maintainAspectRatio:false,animation:{duration:250},
-  layout:{padding:{top:22,left:3,right:3,bottom:0}},
+  layout:{padding:{top:28,left:12,right:30,bottom:2}},
   plugins:{legend:{display:false},tooltip:{backgroundColor:'#21101c',titleColor:'#fff7fc',bodyColor:'#fff7fc',borderColor:'#713056',borderWidth:1,callbacks:{label:c=>c.dataset.label+': '+(targetChartMode==='sales'?money(c.parsed.y):c.parsed.y+' tasks')}}},
   scales:{
-   x:{grid:{display:false},ticks:{color:'#bdaeba',font:{size:10,weight:'600'},maxRotation:0}},
+   x:{grid:{display:false},ticks:{color:'#bdaeba',font:{size:10,weight:'600'},maxRotation:0,autoSkip:false}},
    y:{beginAtZero:true,grace:'18%',grid:{color:'rgba(189,174,186,.12)'},ticks:{color:'#bdaeba',font:{size:9},maxTicksLimit:5,callback:v=>targetChartMode==='sales'?(v>=1000?'RM'+(v/1000)+'k':'RM'+v):v}}
   }
  };
