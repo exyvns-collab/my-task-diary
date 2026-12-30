@@ -39,6 +39,11 @@ button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transpar
 .sectionhead{display:flex;justify-content:space-between;align-items:center;margin:5px 2px 12px}
 .sectionhead h2{font-size:19px;margin:0;letter-spacing:-.4px}
 .count{font-size:11px;color:#ffd8f0;background:#281521;border:1px solid #62314f;border-radius:99px;padding:6px 10px}
+.task-search-wrap{position:relative;margin:0 0 12px}
+.task-search-wrap input{width:100%;min-height:48px;padding:12px 15px 12px 43px;border:1px solid #563047;border-radius:14px;background:#171317;color:#fff7fc;font-size:14px;outline:none;box-sizing:border-box}
+.task-search-wrap input::placeholder{color:#9f8c9b}
+.task-search-wrap input:focus{border-color:#ed36ae;box-shadow:0 0 0 2px rgba(237,54,174,.12)}
+.task-search-icon{position:absolute;left:15px;top:50%;transform:translateY(-54%);font-size:25px;color:#ff55c7;pointer-events:none;line-height:1}
 .filters{display:flex;gap:7px;overflow-x:auto;padding:1px 0 14px;scrollbar-width:none}
 .filters::-webkit-scrollbar{display:none}
 .filter{white-space:nowrap;background:#191318;border:1px solid #493342;padding:9px 13px;border-radius:99px;font-size:11px;color:#d6c2d1;font-weight:650}
@@ -684,6 +689,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 </details>
 
 <div class="sectionhead"><h2>My tasks</h2><span class="count" id="taskCount">0 tasks</span></div>
+<div class="task-search-wrap"><span class="task-search-icon" aria-hidden="true">⌕</span><input id="taskSearch" type="search" placeholder="Search by PIC or task name..." autocomplete="off" aria-label="Search tasks by PIC or task name"></div>
 <div class="filters" id="filters">
 <button class="filter active" data-filter="All">All</button><button class="filter" data-filter="Pending">Pending</button><button class="filter" data-filter="Submit">Submitted</button><button class="filter" data-filter="Payment pending">Payment pending</button><button class="filter" data-filter="Payment done">Paid</button>
 </div>
@@ -1204,10 +1210,11 @@ $('totalTasks').textContent=monthTasks.length;
 $('pendingTotal').textContent=money(monthTasks.filter(t=>t.payment==='Pending').reduce((s,t)=>s+(Number(t.amount)||0),0));
 $('receivedTotal').textContent=money(tasks.filter(t=>t.payment==='Done'&&String(t.payment_date||'').slice(0,7)===selectedMonthKey).reduce((s,t)=>s+(Number(t.amount)||0),0));
 $('outstandingTotal').textContent=money(outstandingTasksToDate().reduce((s,t)=>s+(Number(t.amount)||0),0));
-const shown=outstandingView?outstandingTasksToDate():monthTasks.filter(t=>filter==='All'||(filter==='Pending'&&t.status==='Pending')||(filter==='Submit'&&t.status==='Submit')||(filter==='Payment pending'&&t.payment==='Pending')||(filter==='Payment done'&&t.payment==='Done'));
+const searchTerm=($('taskSearch')?.value||'').trim().toLocaleLowerCase();
+const shown=(outstandingView?outstandingTasksToDate():monthTasks.filter(t=>filter==='All'||(filter==='Pending'&&t.status==='Pending')||(filter==='Submit'&&t.status==='Submit')||(filter==='Payment pending'&&t.payment==='Pending')||(filter==='Payment done'&&t.payment==='Done'))).filter(t=>!searchTerm||[t.pic,t.task,t.social_media,t.social_account].some(v=>String(v||'').toLocaleLowerCase().includes(searchTerm)));
 $('taskCount').textContent=shown.length+' task'+(shown.length===1?'':'s');
 $('taskList').innerHTML='';
-if(!shown.length){$('taskList').innerHTML=outstandingView?'<div class="empty"><b>All clear! 🌷</b>No outstanding payments at the moment.</div>':'<div class="empty"><b>Nothing here yet 🌷</b>No tasks for this month and filter.</div>';return}
+if(!shown.length){$('taskList').innerHTML=searchTerm?'<div class="empty"><b>No matching tasks 🔎</b>Try another PIC name or task keyword.</div>':outstandingView?'<div class="empty"><b>All clear! 🌷</b>No outstanding payments at the moment.</div>':'<div class="empty"><b>Nothing here yet 🌷</b>No tasks for this month and filter.</div>';return}
 const receivedTime=t=>{const marked=Date.parse(t.payment_marked_at||'');if(Number.isFinite(marked))return marked;const v=String(t.payment_date||'').trim();if(!v)return -Infinity;const parsed=Date.parse(/^\\d{4}-\\d{2}-\\d{2}$/.test(v)?v+'T00:00:00':v);if(Number.isFinite(parsed))return parsed;const m=v.match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})$/);return m?Date.UTC(Number(m[3]),Number(m[2])-1,Number(m[1])):-Infinity;};
 shown.slice().sort((a,b)=>filter==='Payment done'?(receivedTime(b)-receivedTime(a)||(b.date||'').localeCompare(a.date||'')||(Number(b.created)||0)-(Number(a.created)||0)):filter==='Submit'?((b.submitted_date||'').localeCompare(a.submitted_date||'')||(b.date||'').localeCompare(a.date||'')||(Number(b.created)||0)-(Number(a.created)||0)):(b.date||'').localeCompare(a.date||'')||(Number(b.created)||0)-(Number(a.created)||0)).forEach(t=>{
 const card=document.createElement('article');card.className='task';
@@ -1261,6 +1268,7 @@ try{await syncTask(saved);setMessage('Synced · '+currentUser.email)}catch(err){
 $('cancelBtn').addEventListener('click',resetForm);
 $('dailyReportMonth').addEventListener('change',renderDailyPerformance);
 $('taskReportMonth').addEventListener('change',renderTaskReport);
+$('taskSearch').addEventListener('input',render);
 $('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;outstandingView=false;filter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render()});
 function showOutstandingPayments(){outstandingView=true;document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));render();$('taskCount').textContent=shownOutstandingCount()+' outstanding task'+(shownOutstandingCount()===1?'':'s');$('taskList').scrollIntoView({behavior:'smooth',block:'start'});}
 function shownOutstandingCount(){return outstandingTasksToDate().length;}
