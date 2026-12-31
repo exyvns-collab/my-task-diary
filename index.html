@@ -17,6 +17,21 @@ main{max-width:680px;margin:0 auto}
 .eyebrow{font-size:10px;letter-spacing:2px;color:#ff48c3;font-weight:800;text-transform:uppercase}
 .top h1{font-size:30px;line-height:1.1;margin:7px 0 0;letter-spacing:-1.1px;font-weight:800}
 .today{font-size:11px;line-height:1.45;color:#ffb8e9;text-align:right;background:#171217;border:1px solid #69204f;border-radius:12px;padding:9px 11px;max-width:120px}
+.month-wheel-source{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+.month-wheel-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 16px;border:1px solid #563047;border-radius:15px;background:#100d11;color:#fff7fc;font:inherit;text-align:left}
+.month-wheel-trigger span:last-child{color:#ff4fc4;font-size:23px}
+.month-wheel-overlay{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:20px}
+.month-wheel-overlay[hidden]{display:none}
+.month-wheel-dialog{width:min(100%,360px);background:#1a141a;border:1px solid #63304f;border-radius:22px;padding:18px;box-shadow:0 20px 70px #0009}
+.month-wheel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;color:#fff}
+.month-wheel-head button{border:0;background:transparent;color:#ff69ca;font-size:20px;padding:6px}
+.month-wheel-columns{position:relative;display:grid;grid-template-columns:1.25fr .8fr;gap:8px;height:210px;overflow:hidden}
+.month-wheel-column{height:210px;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;padding:84px 4px}
+.month-wheel-column::-webkit-scrollbar{display:none}
+.month-wheel-column button{display:block;width:100%;height:42px;border:0;background:transparent;color:#a99aa6;font-size:16px;scroll-snap-align:center;border-radius:9px}
+.month-wheel-column button.active{color:#fff;font-weight:700;background:rgba(255,47,183,.16)}
+.month-wheel-selection{position:absolute;left:0;right:0;top:84px;height:42px;border-top:1px solid #e83ba9;border-bottom:1px solid #e83ba9;pointer-events:none;border-radius:8px}
+.month-wheel-done{width:100%;margin-top:14px}
 .selected-month-wrap{margin:0 0 12px;background:#171317;border:1px solid #49203c;border-radius:14px;padding:12px 14px}.selected-month-wrap label{display:block;margin-bottom:7px}.selected-month-wrap select{min-height:42px}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
 .stat,.panel,.task{background:var(--card);border:1px solid #3b2635;border-radius:18px;box-shadow:var(--shadow)}
 .stat{padding:15px 13px;min-width:0}.stat-action{cursor:pointer;transition:border-color .18s,transform .18s}.stat-action:active{transform:scale(.98);border-color:#ff00a8}.stat-action:focus-visible{outline:3px solid rgba(255,0,168,.45);outline-offset:3px}
@@ -658,12 +673,23 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <section class="auth-panel" id="passwordSetupPanel" style="display:none"><h2>Create your password 💗</h2><p>Set a password for future logins.</p><form id="passwordSetupForm"><input id="newPassword" type="password" placeholder="New password (at least 6 characters)" minlength="6" autocomplete="new-password" required><button class="primary" type="submit" style="margin-top:0">Save password</button></form><div id="passwordSetupMessage"></div></section>
 <div class="account-bar" id="accountBar"><span id="syncMessage">Connecting…</span><button id="logoutBtn" type="button">Sign out</button></div>
 <section class="page active" id="taskPage">
-<div class="selected-month-wrap"><label for="selectedMonth">SELECTED MONTH</label><select id="selectedMonth" aria-label="Select dashboard month"></select></div>
+<div class="selected-month-wrap"><label>SELECTED MONTH</label><button type="button" id="openMonthPicker" class="month-wheel-trigger"><span id="selectedMonthLabel">January 2027</span><span aria-hidden="true">⌄</span></button><select id="selectedMonth" aria-label="Select dashboard month" class="month-wheel-source"></select></div>
+<div class="month-wheel-overlay" id="monthWheelOverlay" hidden>
+ <div class="month-wheel-dialog" role="dialog" aria-modal="true" aria-label="Choose month and year">
+  <div class="month-wheel-head"><strong>Select month &amp; year</strong><button type="button" id="closeMonthPicker" aria-label="Close">✕</button></div>
+  <div class="month-wheel-columns">
+   <div class="month-wheel-column" id="monthWheelMonths" aria-label="Months"></div>
+   <div class="month-wheel-column" id="monthWheelYears" aria-label="Years"></div>
+   <div class="month-wheel-selection" aria-hidden="true"></div>
+  </div>
+  <button type="button" id="confirmMonthPicker" class="primary month-wheel-done">Done</button>
+ </div>
+</div>
 <section class="stats">
 <div class="stat"><span>All tasks</span><strong id="totalTasks">0</strong><small>Tasks in selected month</small></div>
-<div class="stat"><span>Payment pending</span><strong id="pendingTotal">RM0.00</strong><small>Unpaid tasks in selected month</small></div>
+<div class="stat"><span>Payment pending</span><strong id="pendingTotal">RM0.00</strong><small>Unpaid tasks in current month</small></div>
 <div class="stat"><span>Payment received</span><strong id="receivedTotal">RM0.00</strong><small>Received in selected month</small></div>
-<div class="stat stat-action" id="outstandingCard" role="button" tabindex="0" aria-label="View all outstanding payments"><span>Outstanding payment</span><strong id="outstandingTotal">RM0.00</strong><small>All unpaid tasks · Jan–selected month ↗</small></div>
+<div class="stat stat-action" id="outstandingCard" role="button" tabindex="0" aria-label="View all outstanding payments"><span>Outstanding payment</span><strong id="outstandingTotal">RM0.00</strong><small>All unpaid tasks · every month &amp; year ↗</small></div>
 </section>
 <details class="panel collapsible-panel" id="addTaskDropdown">
 <summary class="panel-dropdown-title"><span id="formTitle">＋ Add new task</span><span class="dropdown-chevron" aria-hidden="true"></span></summary>
@@ -859,9 +885,27 @@ function populateSelectedMonth(){
  select.innerHTML=options.map(o=>'<option value="'+o.value+'">'+o.label+'</option>').join('');
  if(!options.some(o=>o.value===selectedMonthKey))selectedMonthKey=localDate.slice(0,7);
  select.value=selectedMonthKey;
+ updateMonthWheelLabel();
 }
 populateSelectedMonth();
-$('selectedMonth').addEventListener('change',()=>{selectedMonthKey=$('selectedMonth').value;outstandingView=false;filter='All';document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x.dataset.filter==='All'));render()});
+function updateMonthWheelLabel(){const [y,m]=selectedMonthKey.split('-').map(Number);$('selectedMonthLabel').textContent=new Date(y,m-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});}
+function buildMonthWheel(){
+ const [currentYear,currentMonth]=selectedMonthKey.split('-').map(Number);
+ const monthNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
+ const years=[...new Set([...Array.from({length:9},(_,i)=>currentYear-4+i),...Array.from({length:7},(_,i)=>new Date().getFullYear()-2+i)])].sort((a,b)=>a-b);
+ $('monthWheelMonths').innerHTML=monthNames.map((name,i)=>'<button type="button" data-month="'+String(i+1).padStart(2,'0')+'" class="'+(i+1===currentMonth?'active':'')+'">'+name+'</button>').join('');
+ $('monthWheelYears').innerHTML=years.map(y=>'<button type="button" data-year="'+y+'" class="'+(y===currentYear?'active':'')+'">'+y+'</button>').join('');
+ $('monthWheelMonths').querySelector('.active')?.scrollIntoView({block:'center'});
+ $('monthWheelYears').querySelector('.active')?.scrollIntoView({block:'center'});
+}
+let wheelMonth=Number(selectedMonthKey.slice(5,7)),wheelYear=Number(selectedMonthKey.slice(0,4));
+$('openMonthPicker').addEventListener('click',()=>{wheelMonth=Number(selectedMonthKey.slice(5,7));wheelYear=Number(selectedMonthKey.slice(0,4));buildMonthWheel();$('monthWheelOverlay').hidden=false;});
+$('closeMonthPicker').addEventListener('click',()=>{$('monthWheelOverlay').hidden=true});
+$('monthWheelOverlay').addEventListener('click',e=>{if(e.target===$('monthWheelOverlay'))$('monthWheelOverlay').hidden=true;});
+$('monthWheelMonths').addEventListener('click',e=>{const b=e.target.closest('[data-month]');if(!b)return;wheelMonth=Number(b.dataset.month);$('monthWheelMonths').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));});
+$('monthWheelYears').addEventListener('click',e=>{const b=e.target.closest('[data-year]');if(!b)return;wheelYear=Number(b.dataset.year);$('monthWheelYears').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));});
+$('confirmMonthPicker').addEventListener('click',()=>{selectedMonthKey=wheelYear+'-'+String(wheelMonth).padStart(2,'0');$('selectedMonth').value=selectedMonthKey;updateMonthWheelLabel();outstandingView=false;filter='All';document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x.dataset.filter==='All'));$('monthWheelOverlay').hidden=true;render();});
+
 function populateTargetMonths(){
  const select=$('targetMonth');if(!select)return;
  const [currentYear]=localDate.split('-').map(Number);
@@ -1193,11 +1237,7 @@ function renderReports(){
  else{yearReportChart=new Chart(canvas,{type:'bar',data:chartData,options});}
 }
 function outstandingTasksToDate(){
- const year=String(selectedMonthKey||localDate).slice(0,4);
- const endMonth=String(selectedMonthKey||localDate).slice(5,7);
- const startKey=year+'-01';
- const endKey=year+'-'+endMonth;
- return tasks.filter(t=>t.payment==='Pending'&&String(t.date||'').slice(0,7)>=startKey&&String(t.date||'').slice(0,7)<=endKey);
+ return tasks.filter(t=>t.payment==='Pending');
 }
 function render(){
 populateSelectedMonth();
@@ -1207,7 +1247,7 @@ renderReports();
 renderTargetTracker();
 const monthTasks=tasks.filter(t=>String(t.date||'').slice(0,7)===selectedMonthKey);
 $('totalTasks').textContent=monthTasks.length;
-$('pendingTotal').textContent=money(monthTasks.filter(t=>t.payment==='Pending').reduce((s,t)=>s+(Number(t.amount)||0),0));
+$('pendingTotal').textContent=money(tasks.filter(t=>t.payment==='Pending'&&String(t.date||'').slice(0,7)===localDate.slice(0,7)).reduce((s,t)=>s+(Number(t.amount)||0),0));
 $('receivedTotal').textContent=money(tasks.filter(t=>t.payment==='Done'&&String(t.payment_date||'').slice(0,7)===selectedMonthKey).reduce((s,t)=>s+(Number(t.amount)||0),0));
 $('outstandingTotal').textContent=money(outstandingTasksToDate().reduce((s,t)=>s+(Number(t.amount)||0),0));
 const searchTerm=($('taskSearch')?.value||'').trim().toLocaleLowerCase();
