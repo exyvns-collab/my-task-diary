@@ -32,7 +32,7 @@ main{max-width:680px;margin:0 auto}
 .month-wheel-column button.active{color:#fff;font-size:17px;font-weight:750;background:#3a1b32;box-shadow:inset 0 0 0 1px rgba(239,43,173,.35)}
 .month-wheel-selection{display:none}
 .month-wheel-done{width:100%;min-height:52px;margin-top:18px;border-radius:14px;font-size:17px;box-shadow:0 8px 22px rgba(239,43,173,.16)}
-.selected-month-wrap{margin:0 0 12px;background:#171317;border:1px solid #49203c;border-radius:14px;padding:12px 14px}.selected-month-wrap label{display:block;margin-bottom:7px}.selected-month-wrap select{min-height:42px}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.selected-month-wrap{margin:0 0 12px;background:#171317;border:1px solid #49203c;border-radius:14px;padding:12px 14px}.selected-month-wrap label{display:block;margin-bottom:9px}.month-nav{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:10px;min-height:54px;background:#100d11;border:1px solid #563047;border-radius:14px;padding:5px}.month-nav strong{text-align:center;color:#fff;font-size:17px;font-weight:700;letter-spacing:.1px}.month-nav-arrow{height:44px;width:44px;border:1px solid #63304f;border-radius:12px;background:#2a1725;color:#ff4fc4;font-size:31px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 0 4px}.month-nav-arrow:active{background:#4a1c3b;transform:scale(.96)}.selected-month-wrap select{min-height:42px}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
 .stat,.panel,.task{background:var(--card);border:1px solid #3b2635;border-radius:18px;box-shadow:var(--shadow)}
 .stat{padding:15px 13px;min-width:0}.stat-action{cursor:pointer;transition:border-color .18s,transform .18s}.stat-action:active{transform:scale(.98);border-color:#ff00a8}.stat-action:focus-visible{outline:3px solid rgba(255,0,168,.45);outline-offset:3px}
 .stat span{display:block;color:var(--muted);font-size:10px;font-weight:650;line-height:1.35;min-height:27px}
@@ -673,7 +673,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <section class="auth-panel" id="passwordSetupPanel" style="display:none"><h2>Create your password 💗</h2><p>Set a password for future logins.</p><form id="passwordSetupForm"><input id="newPassword" type="password" placeholder="New password (at least 6 characters)" minlength="6" autocomplete="new-password" required><button class="primary" type="submit" style="margin-top:0">Save password</button></form><div id="passwordSetupMessage"></div></section>
 <div class="account-bar" id="accountBar"><span id="syncMessage">Connecting…</span><button id="logoutBtn" type="button">Sign out</button></div>
 <section class="page active" id="taskPage">
-<div class="selected-month-wrap"><label>SELECTED MONTH</label><button type="button" id="openMonthPicker" class="month-wheel-trigger"><span id="selectedMonthLabel">January 2027</span><span aria-hidden="true">⌄</span></button><select id="selectedMonth" aria-label="Select dashboard month" class="month-wheel-source"></select></div>
+<div class="selected-month-wrap month-nav-wrap"><label>SELECTED MONTH</label><div class="month-nav"><button type="button" id="previousMonthBtn" class="month-nav-arrow" aria-label="Previous month">‹</button><strong id="selectedMonthLabel">January 2027</strong><button type="button" id="nextMonthBtn" class="month-nav-arrow" aria-label="Next month">›</button></div><select id="selectedMonth" aria-label="Select dashboard month" class="month-wheel-source"></select><button type="button" id="openMonthPicker" hidden aria-hidden="true" tabindex="-1"></button></div>
 <div class="month-wheel-overlay" id="monthWheelOverlay" hidden>
  <div class="month-wheel-dialog" role="dialog" aria-modal="true" aria-label="Choose month and year">
   <div class="month-wheel-head"><strong>Select month &amp; year</strong><button type="button" id="closeMonthPicker" aria-label="Close">✕</button></div>
@@ -900,6 +900,19 @@ function buildMonthWheel(){
 }
 let wheelMonth=Number(selectedMonthKey.slice(5,7)),wheelYear=Number(selectedMonthKey.slice(0,4));
 $('openMonthPicker').addEventListener('click',()=>{wheelMonth=Number(selectedMonthKey.slice(5,7));wheelYear=Number(selectedMonthKey.slice(0,4));buildMonthWheel();$('monthWheelOverlay').hidden=false;});
+function shiftSelectedMonth(delta){
+ const [year,month]=selectedMonthKey.split('-').map(Number);
+ const next=new Date(year,month-1+delta,1);
+ selectedMonthKey=next.getFullYear()+'-'+String(next.getMonth()+1).padStart(2,'0');
+ $('selectedMonth').value=selectedMonthKey;
+ updateMonthWheelLabel();
+ outstandingView=false;
+ filter='All';
+ document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x.dataset.filter==='All'));
+ render();
+}
+$('previousMonthBtn').addEventListener('click',()=>shiftSelectedMonth(-1));
+$('nextMonthBtn').addEventListener('click',()=>shiftSelectedMonth(1));
 $('closeMonthPicker').addEventListener('click',()=>{$('monthWheelOverlay').hidden=true});
 $('monthWheelOverlay').addEventListener('click',e=>{if(e.target===$('monthWheelOverlay'))$('monthWheelOverlay').hidden=true;});
 $('monthWheelMonths').addEventListener('click',e=>{const b=e.target.closest('[data-month]');if(!b)return;wheelMonth=Number(b.dataset.month);$('monthWheelMonths').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));});
