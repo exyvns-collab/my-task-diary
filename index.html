@@ -687,7 +687,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 </div>
 <section class="stats">
 <div class="stat"><span>All tasks</span><strong id="totalTasks">0</strong><small>Tasks in selected month</small></div>
-<div class="stat"><span>Payment pending</span><strong id="pendingTotal">RM0.00</strong><small>Unpaid tasks in current month</small></div>
+<div class="stat"><span>Payment pending</span><strong id="pendingTotal">RM0.00</strong><small>Unpaid tasks in selected month</small></div>
 <div class="stat"><span>Payment received</span><strong id="receivedTotal">RM0.00</strong><small>Received in selected month</small></div>
 <div class="stat stat-action" id="outstandingCard" role="button" tabindex="0" aria-label="View all outstanding payments"><span>Outstanding payment</span><strong id="outstandingTotal">RM0.00</strong><small>All unpaid tasks · every month &amp; year ↗</small></div>
 </section>
@@ -1262,7 +1262,7 @@ renderReports();
 renderTargetTracker();
 const monthTasks=tasks.filter(t=>String(t.date||'').slice(0,7)===selectedMonthKey);
 $('totalTasks').textContent=monthTasks.length;
-$('pendingTotal').textContent=money(tasks.filter(t=>t.payment==='Pending'&&String(t.date||'').slice(0,7)===localDate.slice(0,7)).reduce((s,t)=>s+(Number(t.amount)||0),0));
+$('pendingTotal').textContent=money(tasks.filter(t=>t.payment==='Pending'&&String(t.date||'').slice(0,7)===selectedMonthKey).reduce((s,t)=>s+(Number(t.amount)||0),0));
 $('receivedTotal').textContent=money(tasks.filter(t=>t.payment==='Done'&&String(t.payment_date||'').slice(0,7)===selectedMonthKey).reduce((s,t)=>s+(Number(t.amount)||0),0));
 $('outstandingTotal').textContent=money(outstandingTasksToDate().reduce((s,t)=>s+(Number(t.amount)||0),0));
 const searchTerm=($('taskSearch')?.value||'').trim().toLocaleLowerCase();
