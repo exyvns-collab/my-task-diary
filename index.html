@@ -904,6 +904,21 @@ $('closeMonthPicker').addEventListener('click',()=>{$('monthWheelOverlay').hidde
 $('monthWheelOverlay').addEventListener('click',e=>{if(e.target===$('monthWheelOverlay'))$('monthWheelOverlay').hidden=true;});
 $('monthWheelMonths').addEventListener('click',e=>{const b=e.target.closest('[data-month]');if(!b)return;wheelMonth=Number(b.dataset.month);$('monthWheelMonths').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));});
 $('monthWheelYears').addEventListener('click',e=>{const b=e.target.closest('[data-year]');if(!b)return;wheelYear=Number(b.dataset.year);$('monthWheelYears').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));});
+function bindWheelScroll(id,attribute,onPick){
+ const el=$(id);let frame=0;
+ el.addEventListener('scroll',()=>{
+  if(frame)return;
+  frame=requestAnimationFrame(()=>{
+   frame=0;
+   const index=Math.max(0,Math.min(el.children.length-1,Math.round(el.scrollTop/42)));
+   const item=el.children[index];if(!item)return;
+   el.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===item));
+   onPick(Number(item.dataset[attribute]));
+  });
+ });
+}
+bindWheelScroll('monthWheelMonths','month',v=>wheelMonth=v);
+bindWheelScroll('monthWheelYears','year',v=>wheelYear=v);
 $('confirmMonthPicker').addEventListener('click',()=>{selectedMonthKey=wheelYear+'-'+String(wheelMonth).padStart(2,'0');$('selectedMonth').value=selectedMonthKey;updateMonthWheelLabel();outstandingView=false;filter='All';document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x.dataset.filter==='All'));$('monthWheelOverlay').hidden=true;render();});
 
 function populateTargetMonths(){
