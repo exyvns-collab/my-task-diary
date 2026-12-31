@@ -993,11 +993,11 @@ if(!localStorage.getItem(marker)){
   }else tasks=data||[];
   localStorage.setItem(marker,'yes');
 }else tasks=data||[];
-cache();render();setMessage('Synced · '+currentUser.email);
+cache();populateSelectedMonth();render();setMessage('Synced · '+currentUser.email);
 }
 async function refreshCloud(){
 if(!currentUser)return;
-try{const {data,error}=await db.from('tasks').select('*').eq('user_id',currentUser.id).order('date',{ascending:false});if(error)throw error;tasks=data||[];cache();render();setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Sync issue: '+e.message)}
+try{const {data,error}=await db.from('tasks').select('*').eq('user_id',currentUser.id).order('date',{ascending:false});if(error)throw error;tasks=data||[];cache();populateSelectedMonth();render();setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Sync issue: '+e.message)}
 }
 let yearReportChart=null;
 let selectedChartMonthIndex=null;
