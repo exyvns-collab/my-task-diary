@@ -853,7 +853,7 @@ selectedMonthKey=localDate.slice(0,7);
 function populateSelectedMonth(){
  const select=$('selectedMonth');if(!select)return;
  const years=new Set([String(today.getFullYear())]);
- tasks.forEach(t=>{const y=String(t.date||'').slice(0,4);if(/^\\d{4}$/.test(y))years.add(y);const py=String(t.payment_date||'').slice(0,4);if(/^\\d{4}$/.test(py))years.add(py)});
+ tasks.forEach(t=>{const y=String(t.date||'').slice(0,4);if(/^\d{4}$/.test(y))years.add(y);const py=String(t.payment_date||'').slice(0,4);if(/^\d{4}$/.test(py))years.add(py)});
  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
  const options=[...years].sort((a,b)=>Number(b)-Number(a)).flatMap(y=>months.map((m,i)=>({value:y+'-'+String(i+1).padStart(2,'0'),label:m+' '+y})));
  select.innerHTML=options.map(o=>'<option value="'+o.value+'">'+o.label+'</option>').join('');
