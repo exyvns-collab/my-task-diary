@@ -837,7 +837,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
   <div class="schedule-label">PILIH HARI</div>
   <div id="scheduleDayTabs" class="schedule-day-tabs"></div>
   <div class="schedule-divider"></div>
-  <div class="schedule-summary"><h3 id="scheduleSelectedDay">Monday</h3><div><span id="scheduleLockedCount" class="schedule-count locked-count">LOCKED 0</span><span id="scheduleEmptyCount" class="schedule-count empty-count">EMPTY 14</span></div></div>
+  <div class="schedule-summary"><h3 id="scheduleSelectedDay">Monday</h3><div><span id="scheduleLockedCount" class="schedule-count locked-count">LOCKED 0</span><span id="scheduleEmptyCount" class="schedule-count empty-count">EMPTY 18</span></div></div>
   <div id="scheduleList" class="schedule-list"></div>
   <p id="scheduleMessage" class="schedule-message" aria-live="polite"></p>
  </section>
@@ -994,7 +994,7 @@ $('targetChartSwitch').addEventListener('click',e=>{
 });
 
 const scheduleDays=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-const scheduleHours=Array.from({length:24},(_,h)=>String(h).padStart(2,'0')+':00');
+const scheduleHours=[0,...Array.from({length:17},(_,i)=>i+7)].map(h=>String(h).padStart(2,'0')+':00');
 let selectedScheduleDay='Monday';
 function scheduleTimeLabel(time){
  const h=Number(time.slice(0,2)),suffix=h>=12?'PM':'AM',hour=h%12||12;
