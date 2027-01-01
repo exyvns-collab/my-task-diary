@@ -451,18 +451,27 @@ body.signed-in .bottom-nav{display:flex}
 .nav-item{flex:1;max-width:220px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:#8f8794;font-size:10px;font-weight:800;letter-spacing:1px;border-radius:12px}
 .nav-icon{font-size:22px;line-height:1.1}
 .nav-item.active{color:#ff35bd}
-.schedule-intro{color:var(--muted);font-size:12px;margin:-5px 0 18px}
-.schedule-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.schedule-panel .primary{width:100%;margin-top:14px}
-.schedule-message{min-height:16px;margin-top:9px;color:#91f0b9;font-size:11px}
-.schedule-day-group{padding:13px 0;border-top:1px solid #4b2b40}
-.schedule-day-group:first-child{border-top:0}
-.schedule-day-title{font-size:13px;font-weight:850;color:#ff9cdb;margin-bottom:9px}
-.schedule-slots{display:flex;flex-wrap:wrap;gap:8px}
-.schedule-slot{display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid #563348;border-radius:12px;background:#241522;color:#f8eaf3;font-size:12px}
-.schedule-slot button{border:0;background:transparent;color:#ff8acb;font-size:17px;line-height:1;padding:0 2px}
-.schedule-empty{padding:24px 12px;text-align:center;color:var(--muted);border:1px dashed #563348;border-radius:14px;font-size:12px}
-@media(max-width:480px){.bottom-nav{gap:2px;padding-left:4px;padding-right:4px}.nav-item{font-size:8px;letter-spacing:.4px}.nav-icon{font-size:19px}}
+.schedule-panel{background:#090909;border:1px solid #302a30;padding:18px 14px}
+.schedule-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.schedule-head h2{font-size:16px;letter-spacing:.2px;margin:0}
+.schedule-weekly{padding:6px 13px;border-radius:20px;background:#092313;color:#55cf70;font-size:11px;letter-spacing:.4px}
+.schedule-label{margin-top:24px;color:#aaa;font-size:11px;letter-spacing:.4px}
+.schedule-day-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:14px}
+.schedule-day-tab{min-width:0;padding:10px 1px;border:1px solid #494449;border-radius:24px;background:#090909;color:#aaa;font-size:11px;font-weight:650}
+.schedule-day-tab.active{background:#f4f1f4;border-color:#f4f1f4;color:#171217}
+.schedule-divider{height:1px;background:#292529;margin:22px 0 18px}
+.schedule-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.schedule-summary h3{font-size:16px;margin:0}
+.schedule-count{display:inline-block;padding:6px 9px;border-radius:20px;font-size:9px;letter-spacing:.4px;margin-left:5px;white-space:nowrap}
+.locked-count{background:#092313;color:#55cf70}.empty-count{background:#292929;color:#ddd}
+.schedule-list{display:grid;gap:10px}
+.schedule-slot{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;width:100%;min-height:70px;padding:12px 13px;border:0;border-radius:15px;text-align:left;background:#242424;color:#f7f7f7}
+.schedule-slot.is-locked{background:#061b19}
+.schedule-slot-time{font-size:16px;font-weight:700;line-height:1.2}
+.schedule-slot-status{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:4px;background:#424242;color:#eee;font-size:10px;letter-spacing:.5px}
+.schedule-slot.is-locked .schedule-slot-status{background:#0b3020;color:#55cf70}
+.schedule-message{min-height:14px;margin-top:10px;color:#91f0b9;font-size:10px}
+@media(max-width:380px){.schedule-day-tabs{gap:3px}.schedule-day-tab{font-size:10px;padding:9px 0}.schedule-count{font-size:8px;padding:5px 7px}}
 /* Consistent month dropdown: avoids the oversized native iOS month input */
 #targetPage .field.full{display:block;width:100%;min-width:0;max-width:100%}
 #targetMonth{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:54px!important;min-height:54px!important;margin:0;padding:0 38px 0 12px!important;line-height:normal;text-align:center;text-align-last:center;font-family:inherit;font-size:14px;border:1px solid #503746;border-radius:14px;background:#0e0c0e;color:var(--ink);color-scheme:dark}
@@ -824,16 +833,14 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 </section>
 <section class="page" id="schedulePage">
  <section class="panel schedule-panel">
-  <h2>🗓️ Schedule Manager</h2>
-  <p class="schedule-intro">Weekly work schedule · No dates · 1-hour time slots</p>
-  <div class="schedule-form">
-   <div class="field"><label for="scheduleDay">DAY</label><select id="scheduleDay"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div>
-   <div class="field"><label for="scheduleTime">TIME</label><select id="scheduleTime"></select></div>
-  </div>
-  <button type="button" class="primary" id="addScheduleSlotBtn">＋ Add time slot</button>
-  <div id="scheduleMessage" class="schedule-message" aria-live="polite"></div>
+  <div class="schedule-head"><h2>POSTING SCHEDULE</h2><span class="schedule-weekly">Weekly</span></div>
+  <div class="schedule-label">PILIH HARI</div>
+  <div id="scheduleDayTabs" class="schedule-day-tabs"></div>
+  <div class="schedule-divider"></div>
+  <div class="schedule-summary"><h3 id="scheduleSelectedDay">Monday</h3><div><span id="scheduleLockedCount" class="schedule-count locked-count">LOCKED 0</span><span id="scheduleEmptyCount" class="schedule-count empty-count">EMPTY 14</span></div></div>
+  <div id="scheduleList" class="schedule-list"></div>
+  <p id="scheduleMessage" class="schedule-message" aria-live="polite"></p>
  </section>
- <section class="panel schedule-panel"><h2>Weekly Schedule</h2><div id="scheduleList" class="schedule-list"></div></section>
 </section>
 </main>
 <div id="taskDetailModal" class="task-detail-modal" hidden>
@@ -987,20 +994,32 @@ $('targetChartSwitch').addEventListener('click',e=>{
 });
 
 const scheduleDays=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const scheduleHours=Array.from({length:14},(_,i)=>{const h=i+9;return String(h).padStart(2,'0')+':00'});
+let selectedScheduleDay='Monday';
+function scheduleTimeLabel(time){
+ const h=Number(time.slice(0,2)),suffix=h>=12?'PM':'AM',hour=h%12||12;
+ return hour+':00 '+suffix;
+}
 function renderWeeklySchedule(){
- const list=$('scheduleList');if(!list)return;list.innerHTML='';
- if(!weeklySchedule.length){list.innerHTML='<div class="schedule-empty">No time slots added yet. 🌷</div>';return}
- scheduleDays.forEach(day=>{
-  const slots=weeklySchedule.filter(x=>x.day===day).sort((a,b)=>a.time.localeCompare(b.time));if(!slots.length)return;
-  const group=document.createElement('div');group.className='schedule-day-group';
-  const heading=document.createElement('div');heading.className='schedule-day-title';heading.textContent=day;group.append(heading);
-  const wrap=document.createElement('div');wrap.className='schedule-slots';
-  slots.forEach(slot=>{
-   const item=document.createElement('div');item.className='schedule-slot';
-   const time=document.createElement('span');const start=Number(slot.time.slice(0,2));time.textContent=slot.time+' – '+String((start+1)%24).padStart(2,'0')+':00';
-   const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove '+day+' '+slot.time);
-   remove.addEventListener('click',()=>removeScheduleSlot(slot.id));item.append(time,remove);wrap.append(item);
-  });group.append(wrap);list.append(group);
+ const tabs=$('scheduleDayTabs'),list=$('scheduleList');if(!tabs||!list)return;
+ tabs.innerHTML='';scheduleDays.forEach(day=>{
+  const button=document.createElement('button');button.type='button';button.className='schedule-day-tab'+(selectedScheduleDay===day?' active':'');
+  button.textContent=day.slice(0,3);button.addEventListener('click',()=>{selectedScheduleDay=day;renderWeeklySchedule()});tabs.append(button);
+ });
+ const daySlots=weeklySchedule.filter(x=>x.day===selectedScheduleDay);
+ const lockedTimes=new Set(daySlots.filter(x=>x.locked).map(x=>x.time));
+ $('scheduleSelectedDay').textContent=selectedScheduleDay;
+ $('scheduleLockedCount').textContent='LOCKED '+lockedTimes.size;
+ $('scheduleEmptyCount').textContent='EMPTY '+(scheduleHours.length-lockedTimes.size);
+ list.innerHTML='';
+ scheduleHours.forEach(time=>{
+  const locked=lockedTimes.has(time),button=document.createElement('button');button.type='button';
+  button.className='schedule-slot'+(locked?' is-locked':'');
+  const timeText=document.createElement('span');timeText.className='schedule-slot-time';timeText.textContent=scheduleTimeLabel(time);
+  const status=document.createElement('span');status.className='schedule-slot-status';status.textContent=locked?'♙ LOCKED':'● EMPTY';
+  button.append(timeText,status);
+  button.addEventListener('click',()=>toggleScheduleSlot(selectedScheduleDay,time,!locked));
+  list.append(button);
  });
 }
 async function saveWeeklySchedule(){
@@ -1008,19 +1027,14 @@ async function saveWeeklySchedule(){
  const {data,error}=await db.auth.updateUser({data:{...(currentUser.user_metadata||{}),my_task_diary_weekly_schedule:weeklySchedule}});
  if(error)throw error;currentUser=data.user||currentUser;
 }
-async function removeScheduleSlot(id){
- const previous=weeklySchedule;weeklySchedule=weeklySchedule.filter(x=>x.id!==id);renderWeeklySchedule();
- try{await saveWeeklySchedule();$('scheduleMessage').textContent='Schedule updated.'}
+async function toggleScheduleSlot(day,time,locked){
+ const previous=weeklySchedule;
+ weeklySchedule=weeklySchedule.filter(x=>!(x.day===day&&x.time===time));
+ if(locked)weeklySchedule.push({id:day+'-'+time,day,time,locked:true});
+ renderWeeklySchedule();$('scheduleMessage').textContent='Saving…';
+ try{await saveWeeklySchedule();$('scheduleMessage').textContent='Schedule saved.'}
  catch(e){weeklySchedule=previous;renderWeeklySchedule();$('scheduleMessage').textContent='Could not sync: '+e.message}
 }
-$('scheduleTime').innerHTML=Array.from({length:24},(_,h)=>'<option value="'+String(h).padStart(2,'0')+':00">'+String(h).padStart(2,'0')+':00 – '+String((h+1)%24).padStart(2,'0')+':00</option>').join('');
-$('addScheduleSlotBtn').addEventListener('click',async()=>{
- const day=$('scheduleDay').value,time=$('scheduleTime').value;
- if(weeklySchedule.some(x=>x.day===day&&x.time===time)){$('scheduleMessage').textContent='This time slot already exists for '+day+'.';return}
- const previous=weeklySchedule;weeklySchedule=[...weeklySchedule,{id:Date.now().toString(),day,time}];renderWeeklySchedule();$('scheduleMessage').textContent='Saving…';
- try{await saveWeeklySchedule();$('scheduleMessage').textContent='Saved to your account.'}
- catch(e){weeklySchedule=previous;renderWeeklySchedule();$('scheduleMessage').textContent='Could not sync: '+e.message}
-});
 $('targetMonth').addEventListener('change',()=>{
  const month=$('targetMonth').value;
  const [year,mon]=month.split('-').map(Number);
