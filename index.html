@@ -451,29 +451,29 @@ body.signed-in .bottom-nav{display:flex}
 .nav-item{flex:1;max-width:220px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:#8f8794;font-size:10px;font-weight:800;letter-spacing:1px;border-radius:12px}
 .nav-icon{font-size:22px;line-height:1.1}
 .nav-item.active{color:#ff35bd}
-.schedule-panel{background:#090909;border:1px solid #302a30;padding:18px 14px}
+.schedule-panel{background:#1b0b11;border:1px solid #572333;padding:18px 14px}
 .schedule-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.schedule-head h2{font-size:16px;letter-spacing:.2px;margin:0}
-.schedule-weekly{padding:6px 13px;border-radius:20px;background:#092313;color:#55cf70;font-size:11px;letter-spacing:.4px}
-.schedule-label{margin-top:24px;color:#aaa;font-size:11px;letter-spacing:.4px}
+.schedule-head h2{font-size:16px;letter-spacing:.2px;margin:0;color:#fff0f2}
+.schedule-weekly{padding:6px 13px;border-radius:20px;background:#4a1726;color:#f4b7c3;font-size:11px;letter-spacing:.4px}
+.schedule-label{margin-top:24px;color:#d0aab2;font-size:11px;letter-spacing:.4px}
 .schedule-day-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:14px}
-.schedule-day-tab{min-width:0;padding:10px 1px;border:1px solid #494449;border-radius:24px;background:#090909;color:#aaa;font-size:11px;font-weight:650}
-.schedule-day-tab.active{background:#f4f1f4;border-color:#f4f1f4;color:#171217}
-.schedule-divider{height:1px;background:#292529;margin:22px 0 18px}
+.schedule-day-tab{min-width:0;padding:10px 1px;border:1px solid #673044;border-radius:24px;background:#260e17;color:#d6b8bf;font-size:11px;font-weight:650}
+.schedule-day-tab.active{background:#8f2946;border-color:#b34b68;color:#fff7f8;box-shadow:0 4px 12px rgba(143,41,70,.24)}
+.schedule-divider{height:1px;background:#542334;margin:22px 0 18px}
 .schedule-summary{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:9px;margin-bottom:14px}
-.schedule-summary h3{font-size:16px;margin:0}
+.schedule-summary h3{font-size:16px;margin:0;color:#fff0f2}
 .schedule-count{display:inline-block;padding:6px 9px;border-radius:20px;font-size:9px;letter-spacing:.4px;margin:0;white-space:nowrap}
 .schedule-summary-actions{display:flex;align-items:center;justify-content:flex-start;gap:6px;flex-wrap:nowrap}
-.schedule-reset-btn{border:1px solid #68404f;border-radius:18px;background:#2a1723;color:#ff9acb;padding:6px 9px;font-size:9px;font-weight:750;letter-spacing:.35px;white-space:nowrap}
-.schedule-reset-btn:active{background:#492037}
-.locked-count{background:#092313;color:#55cf70}.empty-count{background:#292929;color:#ddd}
+.schedule-reset-btn{border:1px solid #8a3b52;border-radius:18px;background:#4a1726;color:#ffd0d9;padding:6px 9px;font-size:9px;font-weight:750;letter-spacing:.35px;white-space:nowrap}
+.schedule-reset-btn:active{background:#713047}
+.locked-count{background:#63223a;color:#ffd4dd}.empty-count{background:#3a2029;color:#ead6da}
 .schedule-list{display:grid;gap:10px}
-.schedule-slot{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;width:100%;min-height:70px;padding:12px 13px;border:0;border-radius:15px;text-align:left;background:#242424;color:#f7f7f7}
-.schedule-slot.is-locked{background:#061b19}
+.schedule-slot{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;width:100%;min-height:70px;padding:12px 13px;border:1px solid #4b2631;border-radius:15px;text-align:left;background:#2a121b;color:#fff0f2}
+.schedule-slot.is-locked{background:#512033;border-color:#87334f}
 .schedule-slot-time{font-size:16px;font-weight:700;line-height:1.2}
-.schedule-slot-status{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:4px;background:#424242;color:#eee;font-size:10px;letter-spacing:.5px}
-.schedule-slot.is-locked .schedule-slot-status{background:#0b3020;color:#55cf70}
-.schedule-message{min-height:14px;margin-top:10px;color:#91f0b9;font-size:10px}
+.schedule-slot-status{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:4px;background:#48202c;color:#f0cbd2;font-size:10px;letter-spacing:.5px}
+.schedule-slot.is-locked .schedule-slot-status{background:#762b45;color:#ffe0e6}
+.schedule-message{min-height:14px;margin-top:10px;color:#efb5c2;font-size:10px}
 @media(max-width:380px){.schedule-day-tabs{gap:3px}.schedule-day-tab{font-size:10px;padding:9px 0}.schedule-count{font-size:8px;padding:5px 7px}}
 /* Consistent month dropdown: avoids the oversized native iOS month input */
 #targetPage .field.full{display:block;width:100%;min-width:0;max-width:100%}
