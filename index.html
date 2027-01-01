@@ -451,6 +451,18 @@ body.signed-in .bottom-nav{display:flex}
 .nav-item{flex:1;max-width:220px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;color:#8f8794;font-size:10px;font-weight:800;letter-spacing:1px;border-radius:12px}
 .nav-icon{font-size:22px;line-height:1.1}
 .nav-item.active{color:#ff35bd}
+.schedule-intro{color:var(--muted);font-size:12px;margin:-5px 0 18px}
+.schedule-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.schedule-panel .primary{width:100%;margin-top:14px}
+.schedule-message{min-height:16px;margin-top:9px;color:#91f0b9;font-size:11px}
+.schedule-day-group{padding:13px 0;border-top:1px solid #4b2b40}
+.schedule-day-group:first-child{border-top:0}
+.schedule-day-title{font-size:13px;font-weight:850;color:#ff9cdb;margin-bottom:9px}
+.schedule-slots{display:flex;flex-wrap:wrap;gap:8px}
+.schedule-slot{display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid #563348;border-radius:12px;background:#241522;color:#f8eaf3;font-size:12px}
+.schedule-slot button{border:0;background:transparent;color:#ff8acb;font-size:17px;line-height:1;padding:0 2px}
+.schedule-empty{padding:24px 12px;text-align:center;color:var(--muted);border:1px dashed #563348;border-radius:14px;font-size:12px}
+@media(max-width:480px){.bottom-nav{gap:2px;padding-left:4px;padding-right:4px}.nav-item{font-size:8px;letter-spacing:.4px}.nav-icon{font-size:19px}}
 /* Consistent month dropdown: avoids the oversized native iOS month input */
 #targetPage .field.full{display:block;width:100%;min-width:0;max-width:100%}
 #targetMonth{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:54px!important;min-height:54px!important;margin:0;padding:0 38px 0 12px!important;line-height:normal;text-align:center;text-align-last:center;font-family:inherit;font-size:14px;border:1px solid #503746;border-radius:14px;background:#0e0c0e;color:var(--ink);color-scheme:dark}
@@ -494,7 +506,7 @@ body.signed-in .bottom-nav{display:flex}
 .accordion-hint{font-size:10px;font-weight:500;color:#bdaeba;margin-left:auto}
 .report-accordion>.report-box,.report-accordion>.report-grid{margin:0 0 13px}
 .report-accordion .report-box{background:#171017}
-body:not(.signed-in) #taskPage,body:not(.signed-in) #reportPage,body:not(.signed-in) #targetPage{display:none!important}body:not(.signed-in) .nav-item[data-page="targetPage"]{display:none!important}
+body:not(.signed-in) #taskPage,body:not(.signed-in) #reportPage,body:not(.signed-in) #targetPage,body:not(.signed-in) #schedulePage{display:none!important}body:not(.signed-in) .nav-item[data-page="targetPage"],body:not(.signed-in) .nav-item[data-page="schedulePage"]{display:none!important}
 body:not(.signed-in) #bottomNav{display:none!important}
 @media(max-width:480px){.bottom-nav{gap:8px;padding-left:12px;padding-right:12px}.nav-item{min-height:54px}}
 
@@ -810,6 +822,19 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
   <p class="target-note" id="targetChartYearNote">January – December monthly comparison.</p>
  </section>
 </section>
+<section class="page" id="schedulePage">
+ <section class="panel schedule-panel">
+  <h2>🗓️ Schedule Manager</h2>
+  <p class="schedule-intro">Weekly work schedule · No dates · 1-hour time slots</p>
+  <div class="schedule-form">
+   <div class="field"><label for="scheduleDay">DAY</label><select id="scheduleDay"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div>
+   <div class="field"><label for="scheduleTime">TIME</label><select id="scheduleTime"></select></div>
+  </div>
+  <button type="button" class="primary" id="addScheduleSlotBtn">＋ Add time slot</button>
+  <div id="scheduleMessage" class="schedule-message" aria-live="polite"></div>
+ </section>
+ <section class="panel schedule-panel"><h2>Weekly Schedule</h2><div id="scheduleList" class="schedule-list"></div></section>
+</section>
 </main>
 <div id="taskDetailModal" class="task-detail-modal" hidden>
  <div class="task-detail-backdrop" data-close-detail></div>
@@ -826,6 +851,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <button type="button" class="nav-item active" data-page="taskPage"><span class="nav-icon">☷</span><span>TASK</span></button>
 <button type="button" class="nav-item" data-page="reportPage"><span class="nav-icon">▥</span><span>REPORT</span></button>
 <button type="button" class="nav-item" data-page="targetPage"><span class="nav-icon">◎</span><span>TARGET</span></button>
+<button type="button" class="nav-item" data-page="schedulePage"><span class="nav-icon">▦</span><span>SCHEDULE</span></button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -837,7 +863,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const KEY='myTaskDiary.v1';
 let tasks=[];let editing=null;let filter='All';let currentUser=null;let selectedMonthKey='';let outstandingView=false;
-let monthlyTargets={};let targetDraftMonth="";let targetDraft=null;
+let monthlyTargets={};let targetDraftMonth="";let targetDraft=null;let weeklySchedule=[];
 
 document.querySelectorAll('.nav-item[data-page]').forEach(button=>{
  button.addEventListener('click',()=>{
@@ -847,6 +873,7 @@ document.querySelectorAll('.nav-item[data-page]').forEach(button=>{
   window.scrollTo({top:0,behavior:'smooth'});
   if(target==='reportPage'&&yearReportChart)setTimeout(()=>yearReportChart.resize(),100);
   if(target==='targetPage')renderTargetTracker();
+  if(target==='schedulePage')renderWeeklySchedule();
  });
 });
 
@@ -958,6 +985,42 @@ $('targetChartSwitch').addEventListener('click',e=>{
  document.querySelectorAll('#targetChartSwitch button').forEach(b=>b.classList.toggle('active',b===button));
  updateTargetCharts();
 });
+
+const scheduleDays=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+function renderWeeklySchedule(){
+ const list=$('scheduleList');if(!list)return;list.innerHTML='';
+ if(!weeklySchedule.length){list.innerHTML='<div class="schedule-empty">No time slots added yet. 🌷</div>';return}
+ scheduleDays.forEach(day=>{
+  const slots=weeklySchedule.filter(x=>x.day===day).sort((a,b)=>a.time.localeCompare(b.time));if(!slots.length)return;
+  const group=document.createElement('div');group.className='schedule-day-group';
+  const heading=document.createElement('div');heading.className='schedule-day-title';heading.textContent=day;group.append(heading);
+  const wrap=document.createElement('div');wrap.className='schedule-slots';
+  slots.forEach(slot=>{
+   const item=document.createElement('div');item.className='schedule-slot';
+   const time=document.createElement('span');const start=Number(slot.time.slice(0,2));time.textContent=slot.time+' – '+String((start+1)%24).padStart(2,'0')+':00';
+   const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove '+day+' '+slot.time);
+   remove.addEventListener('click',()=>removeScheduleSlot(slot.id));item.append(time,remove);wrap.append(item);
+  });group.append(wrap);list.append(group);
+ });
+}
+async function saveWeeklySchedule(){
+ if(!currentUser){localStorage.setItem('myTaskDiary.weeklySchedule',JSON.stringify(weeklySchedule));return}
+ const {data,error}=await db.auth.updateUser({data:{...(currentUser.user_metadata||{}),my_task_diary_weekly_schedule:weeklySchedule}});
+ if(error)throw error;currentUser=data.user||currentUser;
+}
+async function removeScheduleSlot(id){
+ const previous=weeklySchedule;weeklySchedule=weeklySchedule.filter(x=>x.id!==id);renderWeeklySchedule();
+ try{await saveWeeklySchedule();$('scheduleMessage').textContent='Schedule updated.'}
+ catch(e){weeklySchedule=previous;renderWeeklySchedule();$('scheduleMessage').textContent='Could not sync: '+e.message}
+}
+$('scheduleTime').innerHTML=Array.from({length:24},(_,h)=>'<option value="'+String(h).padStart(2,'0')+':00">'+String(h).padStart(2,'0')+':00 – '+String((h+1)%24).padStart(2,'0')+':00</option>').join('');
+$('addScheduleSlotBtn').addEventListener('click',async()=>{
+ const day=$('scheduleDay').value,time=$('scheduleTime').value;
+ if(weeklySchedule.some(x=>x.day===day&&x.time===time)){$('scheduleMessage').textContent='This time slot already exists for '+day+'.';return}
+ const previous=weeklySchedule;weeklySchedule=[...weeklySchedule,{id:Date.now().toString(),day,time}];renderWeeklySchedule();$('scheduleMessage').textContent='Saving…';
+ try{await saveWeeklySchedule();$('scheduleMessage').textContent='Saved to your account.'}
+ catch(e){weeklySchedule=previous;renderWeeklySchedule();$('scheduleMessage').textContent='Could not sync: '+e.message}
+});
 $('targetMonth').addEventListener('change',()=>{
  const month=$('targetMonth').value;
  const [year,mon]=month.split('-').map(Number);
@@ -1051,6 +1114,7 @@ if(String(data.id)!==String(row.id))throw new Error('Supabase returned a differe
 }
 async function loadCloud(){
 monthlyTargets=currentUser?.user_metadata?.my_task_diary_monthly_targets||{};
+weeklySchedule=Array.isArray(currentUser?.user_metadata?.my_task_diary_weekly_schedule)?currentUser.user_metadata.my_task_diary_weekly_schedule:[];
 $('targetMonth').value=$('targetMonth').value||localDate.slice(0,7);
 setMessage('Syncing your tasks…');
 const {data,error}=await db.from('tasks').select('*').eq('user_id',currentUser.id).order('date',{ascending:false});
