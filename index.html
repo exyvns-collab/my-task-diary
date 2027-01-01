@@ -701,7 +701,6 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
 <div class="field"><label for="paymentDate">PAYMENT RECEIVED DATE</label><input id="paymentDate" type="date"></div>
 <div class="field full"><label for="task">TASK</label><input id="task" maxlength="160" placeholder="What needs to be done?" required></div>
 <div class="field full"><label for="pic">PIC</label><input id="pic" maxlength="100" placeholder="Person in charge"></div>
-<div class="field full"><label for="postLink">POST LINK · OPTIONAL</label><input id="postLink" type="url" inputmode="url" placeholder="Paste posting link after published"></div>
 <div class="field full"><label>SOCIAL MEDIA · SELECT MULTIPLE</label><div id="platformChoices" class="multi-choice">
 <label><input type="checkbox" value="Threads"> Threads</label><label><input type="checkbox" value="Instagram"> Instagram</label><label><input type="checkbox" value="Facebook"> Facebook</label><label><input type="checkbox" value="TikTok"> TikTok</label>
 </div></div>
@@ -818,6 +817,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
   <div class="task-detail-head"><h2 id="detailTitle">Task details</h2><button type="button" class="detail-close" data-close-detail aria-label="Close">×</button></div>
   <div id="taskDetailContent" class="task-detail-content"></div>
   <div class="task-detail-actions">
+   <button type="button" class="action" id="detailPostLinkBtn">URL Post</button>
    <button type="button" class="action" id="detailEditBtn">Edit</button>
   </div>
  </section>
@@ -1320,16 +1320,26 @@ function openTaskDetails(id){
 }
 document.querySelectorAll('[data-close-detail]').forEach(el=>el.addEventListener('click',closeTaskDetails));
 $('detailEditBtn').addEventListener('click',()=>{const id=detailTaskId;closeTaskDetails();startEdit(id)});
+$('detailPostLinkBtn').addEventListener('click',async()=>{
+ const id=detailTaskId;const t=tasks.find(x=>String(x.id)===String(id));if(!t)return;
+ const entered=window.prompt('Paste URL posting di sini:',t.post_link||'');
+ if(entered===null)return;
+ const value=entered.trim();
+ if(value){let url;try{url=new URL(value)}catch(e){alert('Sila masukkan URL yang sah.');return}
+ if(!['http:','https:'].includes(url.protocol)){alert('URL mesti bermula dengan http:// atau https://');return}}
+ t.post_link=value||null;cache();openTaskDetails(id);setMessage('Saving post link…');
+ try{await syncTask(t);setMessage('Synced · '+currentUser.email)}catch(err){setMessage('Post link saved on this device; cloud sync failed: '+err.message)}
+});
 
-function resetForm(){editing=null;$('taskForm').reset();updateSocialAccounts();$('date').value=localDate;$('paymentDate').value='';$('postLink').value='';$('formTitle').textContent='＋ Add new task';$('saveBtn').textContent='Add task';$('cancelBtn').style.display='none'}
-function startEdit(id){const t=tasks.find(x=>x.id===id);if(!t)return;editing=id;const savedPlatforms=readStoredList(t.social_media);document.querySelectorAll('#platformChoices input').forEach(input=>input.checked=savedPlatforms.includes(input.value));let savedAccounts={};try{savedAccounts=JSON.parse(t.social_account||'{}')}catch(e){if(savedPlatforms.length&&t.social_account)savedAccounts[savedPlatforms[0]]=[t.social_account]}if(!savedPlatforms.length&&t.social_account){savedAccounts={};}updateSocialAccounts(savedAccounts);$('date').value=t.date;$('task').value=t.task;$('postLink').value=t.post_link||'';$('pic').value=t.pic;$('amount').value=t.amount;$('blastCost').value=Number(t.blast_cost)||'';$('paymentDate').value=t.payment_date||'';$('paymentAccount').value=t.payment_account||'';$('payment').value=t.payment;$('status').value=t.status;$('formTitle').textContent='✎ Edit task';$('saveBtn').textContent='Save changes';$('cancelBtn').style.display='block';window.scrollTo({top:0,behavior:'smooth'})}
+function resetForm(){editing=null;$('taskForm').reset();updateSocialAccounts();$('date').value=localDate;$('paymentDate').value='';$('formTitle').textContent='＋ Add new task';$('saveBtn').textContent='Add task';$('cancelBtn').style.display='none'}
+function startEdit(id){const t=tasks.find(x=>x.id===id);if(!t)return;editing=id;const savedPlatforms=readStoredList(t.social_media);document.querySelectorAll('#platformChoices input').forEach(input=>input.checked=savedPlatforms.includes(input.value));let savedAccounts={};try{savedAccounts=JSON.parse(t.social_account||'{}')}catch(e){if(savedPlatforms.length&&t.social_account)savedAccounts[savedPlatforms[0]]=[t.social_account]}if(!savedPlatforms.length&&t.social_account){savedAccounts={};}updateSocialAccounts(savedAccounts);$('date').value=t.date;$('task').value=t.task;$('pic').value=t.pic;$('amount').value=t.amount;$('blastCost').value=Number(t.blast_cost)||'';$('paymentDate').value=t.payment_date||'';$('paymentAccount').value=t.payment_account||'';$('payment').value=t.payment;$('status').value=t.status;$('formTitle').textContent='✎ Edit task';$('saveBtn').textContent='Save changes';$('cancelBtn').style.display='block';window.scrollTo({top:0,behavior:'smooth'})}
 $('taskForm').addEventListener('submit',async e=>{
 e.preventDefault();const chosenPayment=$('payment').value;
 const previous=editing?tasks.find(x=>String(x.id)===String(editing)):null;
 let receivedDate=$('paymentDate').value||null;
 if(chosenPayment==='Done'&&!receivedDate&&(!previous||previous.payment!=='Done'))receivedDate=localDate;
 if(chosenPayment!=='Done')receivedDate=null;
-const chosenStatus=$('status').value;let submittedDate=previous?.submitted_date||null;if(chosenStatus==='Submit'&&(!previous||previous.status!=='Submit'))submittedDate=localDate;if(chosenStatus!=='Submit')submittedDate=null;const item={date:$('date').value,task:$('task').value.trim(),pic:$('pic').value.trim(),amount:Number($('amount').value)||0,blast_cost:Number($('blastCost').value)||0,payment:chosenPayment,payment_date:receivedDate,submitted_date:submittedDate,payment_account:$('paymentAccount').value||null,post_link:$('postLink').value.trim()||null,status:chosenStatus,social_media:JSON.stringify(selectedPlatforms()),social_account:JSON.stringify([...document.querySelectorAll('#accountChoices input:checked')].reduce((map,input)=>{(map[input.dataset.platform]||(map[input.dataset.platform]=[])).push(input.value);return map},{}))};
+const chosenStatus=$('status').value;let submittedDate=previous?.submitted_date||null;if(chosenStatus==='Submit'&&(!previous||previous.status!=='Submit'))submittedDate=localDate;if(chosenStatus!=='Submit')submittedDate=null;const item={date:$('date').value,task:$('task').value.trim(),pic:$('pic').value.trim(),amount:Number($('amount').value)||0,blast_cost:Number($('blastCost').value)||0,payment:chosenPayment,payment_date:receivedDate,submitted_date:submittedDate,payment_account:$('paymentAccount').value||null,status:chosenStatus,social_media:JSON.stringify(selectedPlatforms()),social_account:JSON.stringify([...document.querySelectorAll('#accountChoices input:checked')].reduce((map,input)=>{(map[input.dataset.platform]||(map[input.dataset.platform]=[])).push(input.value);return map},{}))};
 if(!item.date||!item.task)return;
 let saved;
 if(editing){saved=tasks.find(x=>String(x.id)===String(editing));if(saved)Object.assign(saved,item)}
