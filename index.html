@@ -1168,16 +1168,28 @@ if(loadId!==cloudLoadSequence||userId!==currentUser?.id)return;
 if(versionAtStart!==taskMutationVersion){await refreshCloud();return}
 const marker='myTaskDiary.cloudMigrated.'+userId;
 if(!localStorage.getItem(marker)){
-  const existing=Array.isArray(tasks)?tasks:[];
+  const existing=Array.isArray(tasks)?tasks.slice():[];
   if(existing.length){
     for(const t of existing) await syncTask(t);
+    if(loadId!==cloudLoadSequence||userId!==currentUser?.id)return;
+    // Tasks added while the first-login migration was running must also be uploaded.
+    const knownIds=new Set(existing.map(t=>String(t.id)));
+    const addedDuringMigration=tasks.filter(t=>!knownIds.has(String(t.id)));
+    for(const t of addedDuringMigration) await syncTask(t);
     const {data:merged,error:mergeError}=await db.from('tasks').select('*').eq('user_id',userId).order('date',{ascending:false});
     if(mergeError)throw mergeError;
     if(loadId!==cloudLoadSequence||userId!==currentUser?.id)return;
+    if(versionAtStart!==taskMutationVersion&&pendingTaskSaves>0)return;
     tasks=merged||[];
-  }else tasks=data||[];
+  }else{
+    if(versionAtStart!==taskMutationVersion)return;
+    tasks=data||[];
+  }
   localStorage.setItem(marker,'yes');
-}else tasks=data||[];
+}else{
+  if(versionAtStart!==taskMutationVersion)return;
+  tasks=data||[];
+}
 cache();populateSelectedMonth();render();setMessage('Synced · '+currentUser.email);
 }
 async function refreshCloud(){
