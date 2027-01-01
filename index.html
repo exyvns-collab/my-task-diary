@@ -887,7 +887,7 @@ const SUPABASE_KEY='sb_publishable_aLzu_JMly9ifc7WT7ONr9w_o9xFJZLh';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const KEY='myTaskDiary.v1';
-let tasks=[];let editing=null;let filter='All';let currentUser=null;let selectedMonthKey='';let outstandingView=false;
+let tasks=[];let editing=null;let filter='All';let currentUser=null;let selectedMonthKey='';let outstandingView=false;let taskMutationVersion=0;let cloudLoadSequence=0;
 let monthlyTargets={};let targetDraftMonth="";let targetDraft=null;let weeklySchedule=[];
 
 document.querySelectorAll('.nav-item[data-page]').forEach(button=>{
@@ -1156,19 +1156,24 @@ if(!data)throw new Error('Supabase did not confirm this task was saved. Please c
 if(String(data.id)!==String(row.id))throw new Error('Supabase returned a different task ID; save was not verified.');
 }
 async function loadCloud(){
+const loadId=++cloudLoadSequence,versionAtStart=taskMutationVersion,userId=currentUser?.id;
+if(!userId)return;
 monthlyTargets=currentUser?.user_metadata?.my_task_diary_monthly_targets||{};
 weeklySchedule=Array.isArray(currentUser?.user_metadata?.my_task_diary_weekly_schedule)?currentUser.user_metadata.my_task_diary_weekly_schedule:[];
 $('targetMonth').value=$('targetMonth').value||localDate.slice(0,7);
 setMessage('Syncing your tasks…');
-const {data,error}=await db.from('tasks').select('*').eq('user_id',currentUser.id).order('date',{ascending:false});
+const {data,error}=await db.from('tasks').select('*').eq('user_id',userId).order('date',{ascending:false});
 if(error)throw error;
-const marker='myTaskDiary.cloudMigrated.'+currentUser.id;
+if(loadId!==cloudLoadSequence||userId!==currentUser?.id)return;
+if(versionAtStart!==taskMutationVersion){await refreshCloud();return}
+const marker='myTaskDiary.cloudMigrated.'+userId;
 if(!localStorage.getItem(marker)){
   const existing=Array.isArray(tasks)?tasks:[];
   if(existing.length){
     for(const t of existing) await syncTask(t);
-    const {data:merged,error:mergeError}=await db.from('tasks').select('*').eq('user_id',currentUser.id).order('date',{ascending:false});
+    const {data:merged,error:mergeError}=await db.from('tasks').select('*').eq('user_id',userId).order('date',{ascending:false});
     if(mergeError)throw mergeError;
+    if(loadId!==cloudLoadSequence||userId!==currentUser?.id)return;
     tasks=merged||[];
   }else tasks=data||[];
   localStorage.setItem(marker,'yes');
@@ -1177,7 +1182,8 @@ cache();populateSelectedMonth();render();setMessage('Synced · '+currentUser.ema
 }
 async function refreshCloud(){
 if(!currentUser)return;
-try{const {data,error}=await db.from('tasks').select('*').eq('user_id',currentUser.id).order('date',{ascending:false});if(error)throw error;tasks=data||[];cache();populateSelectedMonth();render();setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Sync issue: '+e.message)}
+const userId=currentUser.id,versionAtStart=taskMutationVersion;
+try{const {data,error}=await db.from('tasks').select('*').eq('user_id',userId).order('date',{ascending:false});if(error)throw error;if(userId!==currentUser?.id||versionAtStart!==taskMutationVersion)return;tasks=data||[];cache();populateSelectedMonth();render();setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Sync issue: '+e.message)}
 }
 let yearReportChart=null;
 let selectedChartMonthIndex=null;
@@ -1451,8 +1457,8 @@ if(!item.date||!item.task)return;
 let saved;
 if(editing){saved=tasks.find(x=>String(x.id)===String(editing));if(saved)Object.assign(saved,item)}
 else{saved={...item,id:String(Date.now())+Math.random().toString(16).slice(2),created:Date.now()};tasks.push(saved)}
-cache();resetForm();render();setMessage('Saving to cloud…');
-try{await syncTask(saved);setMessage('Synced · '+currentUser.email)}catch(err){setMessage('Saved on this device; cloud sync failed: '+err.message)}
+taskMutationVersion++;cache();resetForm();render();setMessage('Saving to cloud…');
+try{await syncTask(saved);const {data:verified,error:verifyError}=await db.from('tasks').select('id,task,date').eq('id',String(saved.id)).eq('user_id',currentUser.id).maybeSingle();if(verifyError)throw verifyError;if(!verified)throw new Error('Save was not found in the cloud after upload.');setMessage('Synced · '+currentUser.email)}catch(err){setMessage('Saved on this device; cloud sync failed: '+err.message)}
 });
 $('cancelBtn').addEventListener('click',resetForm);
 $('dailyReportMonth').addEventListener('change',renderDailyPerformance);
