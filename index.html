@@ -887,7 +887,7 @@ const SUPABASE_KEY='sb_publishable_aLzu_JMly9ifc7WT7ONr9w_o9xFJZLh';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const KEY='myTaskDiary.v1';
-let tasks=[];let editing=null;let filter='All';let currentUser=null;let selectedMonthKey='';let outstandingView=false;let taskMutationVersion=0;let cloudLoadSequence=0;
+let tasks=[];let editing=null;let filter='All';let currentUser=null;let selectedMonthKey='';let outstandingView=false;let taskMutationVersion=0;let cloudLoadSequence=0;let pendingTaskSaves=0;
 let monthlyTargets={};let targetDraftMonth="";let targetDraft=null;let weeklySchedule=[];
 
 document.querySelectorAll('.nav-item[data-page]').forEach(button=>{
@@ -1181,9 +1181,9 @@ if(!localStorage.getItem(marker)){
 cache();populateSelectedMonth();render();setMessage('Synced · '+currentUser.email);
 }
 async function refreshCloud(){
-if(!currentUser)return;
+if(!currentUser||pendingTaskSaves>0)return;
 const userId=currentUser.id,versionAtStart=taskMutationVersion;
-try{const {data,error}=await db.from('tasks').select('*').eq('user_id',userId).order('date',{ascending:false});if(error)throw error;if(userId!==currentUser?.id||versionAtStart!==taskMutationVersion)return;tasks=data||[];cache();populateSelectedMonth();render();setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Sync issue: '+e.message)}
+try{const {data,error}=await db.from('tasks').select('*').eq('user_id',userId).order('date',{ascending:false});if(error)throw error;if(userId!==currentUser?.id||versionAtStart!==taskMutationVersion||pendingTaskSaves>0)return;tasks=data||[];cache();populateSelectedMonth();render();setMessage('Synced · '+currentUser.email)}catch(e){setMessage('Sync issue: '+e.message)}
 }
 let yearReportChart=null;
 let selectedChartMonthIndex=null;
@@ -1457,8 +1457,8 @@ if(!item.date||!item.task)return;
 let saved;
 if(editing){saved=tasks.find(x=>String(x.id)===String(editing));if(saved)Object.assign(saved,item)}
 else{saved={...item,id:String(Date.now())+Math.random().toString(16).slice(2),created:Date.now()};tasks.push(saved)}
-taskMutationVersion++;cache();resetForm();render();setMessage('Saving to cloud…');
-try{await syncTask(saved);const {data:verified,error:verifyError}=await db.from('tasks').select('id,task,date').eq('id',String(saved.id)).eq('user_id',currentUser.id).maybeSingle();if(verifyError)throw verifyError;if(!verified)throw new Error('Save was not found in the cloud after upload.');setMessage('Synced · '+currentUser.email)}catch(err){setMessage('Saved on this device; cloud sync failed: '+err.message)}
+taskMutationVersion++;pendingTaskSaves++;cache();resetForm();render();setMessage('Saving to cloud…');
+try{await syncTask(saved);const {data:verified,error:verifyError}=await db.from('tasks').select('id,task,date').eq('id',String(saved.id)).eq('user_id',currentUser.id).maybeSingle();if(verifyError)throw verifyError;if(!verified)throw new Error('Save was not found in the cloud after upload.');setMessage('Synced · '+currentUser.email)}catch(err){setMessage('Saved on this device; cloud sync failed: '+err.message)}finally{pendingTaskSaves=Math.max(0,pendingTaskSaves-1);if(pendingTaskSaves===0){cache();setTimeout(()=>refreshCloud(),250)}}
 });
 $('cancelBtn').addEventListener('click',resetForm);
 $('dailyReportMonth').addEventListener('change',renderDailyPerformance);
