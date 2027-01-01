@@ -994,7 +994,7 @@ $('targetChartSwitch').addEventListener('click',e=>{
 });
 
 const scheduleDays=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-const scheduleHours=Array.from({length:14},(_,i)=>{const h=i+9;return String(h).padStart(2,'0')+':00'});
+const scheduleHours=Array.from({length:24},(_,h)=>String(h).padStart(2,'0')+':00');
 let selectedScheduleDay='Monday';
 function scheduleTimeLabel(time){
  const h=Number(time.slice(0,2)),suffix=h>=12?'PM':'AM',hour=h%12||12;
