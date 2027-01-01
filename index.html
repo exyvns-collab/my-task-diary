@@ -463,6 +463,9 @@ body.signed-in .bottom-nav{display:flex}
 .schedule-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
 .schedule-summary h3{font-size:16px;margin:0}
 .schedule-count{display:inline-block;padding:6px 9px;border-radius:20px;font-size:9px;letter-spacing:.4px;margin-left:5px;white-space:nowrap}
+.schedule-summary-actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap}
+.schedule-reset-btn{border:1px solid #68404f;border-radius:18px;background:#2a1723;color:#ff9acb;padding:6px 9px;font-size:9px;font-weight:750;letter-spacing:.35px;white-space:nowrap}
+.schedule-reset-btn:active{background:#492037}
 .locked-count{background:#092313;color:#55cf70}.empty-count{background:#292929;color:#ddd}
 .schedule-list{display:grid;gap:10px}
 .schedule-slot{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;width:100%;min-height:70px;padding:12px 13px;border:0;border-radius:15px;text-align:left;background:#242424;color:#f7f7f7}
@@ -837,7 +840,7 @@ body:not(.signed-in) main>.stats,body:not(.signed-in) main>.panel,body:not(.sign
   <div class="schedule-label">PILIH HARI</div>
   <div id="scheduleDayTabs" class="schedule-day-tabs"></div>
   <div class="schedule-divider"></div>
-  <div class="schedule-summary"><h3 id="scheduleSelectedDay">Monday</h3><div><span id="scheduleLockedCount" class="schedule-count locked-count">LOCKED 0</span><span id="scheduleEmptyCount" class="schedule-count empty-count">EMPTY 18</span></div></div>
+  <div class="schedule-summary"><h3 id="scheduleSelectedDay">Monday</h3><div class="schedule-summary-actions"><span id="scheduleLockedCount" class="schedule-count locked-count">LOCKED 0</span><button type="button" id="resetScheduleDayBtn" class="schedule-reset-btn">↺ RESET DAY</button><span id="scheduleEmptyCount" class="schedule-count empty-count">EMPTY 18</span></div></div>
   <div id="scheduleList" class="schedule-list"></div>
   <p id="scheduleMessage" class="schedule-message" aria-live="polite"></p>
  </section>
@@ -1035,6 +1038,17 @@ async function toggleScheduleSlot(day,time,locked){
  try{await saveWeeklySchedule();$('scheduleMessage').textContent='Schedule saved.'}
  catch(e){weeklySchedule=previous;renderWeeklySchedule();$('scheduleMessage').textContent='Could not sync: '+e.message}
 }
+$('resetScheduleDayBtn').addEventListener('click',async()=>{
+ const day=selectedScheduleDay;
+ const count=weeklySchedule.filter(x=>x.day===day&&x.locked).length;
+ if(!count){$('scheduleMessage').textContent='No locked slots to reset for '+day+'.';return}
+ if(!window.confirm('Reset all locked slots for '+day+'?'))return;
+ const previous=weeklySchedule;
+ weeklySchedule=weeklySchedule.filter(x=>x.day!==day);
+ renderWeeklySchedule();$('scheduleMessage').textContent='Resetting…';
+ try{await saveWeeklySchedule();$('scheduleMessage').textContent=day+' schedule reset.'}
+ catch(e){weeklySchedule=previous;renderWeeklySchedule();$('scheduleMessage').textContent='Could not sync: '+e.message}
+});
 $('targetMonth').addEventListener('change',()=>{
  const month=$('targetMonth').value;
  const [year,mon]=month.split('-').map(Number);
